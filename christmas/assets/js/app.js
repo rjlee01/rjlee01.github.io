@@ -1,0 +1,876 @@
+(() => {
+  "use strict";
+
+  const G = window.GIFT;
+  const $ = (s, root = document) => root.querySelector(s);
+  const $$ = (s, root = document) => [...root.querySelectorAll(s)];
+  const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const fill = (s) => String(s).replace(/\{(pup|couple|from)\}/g, (_, k) => G[k]);
+  const esc = (s) => fill(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  /* ── State (per device) ─────────────────────────────────── */
+  const KEY = "xmas-2026";
+  const store = {
+    get() { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } },
+    set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode: fine */ } },
+  };
+  const DEFAULTS = () => ({
+    unlocked: false, opened: false, night: null, afternoon: null, golden: null, table: null,
+    seen: {}, unwrapped: {}, letterOpen: false, giftcard: false, announced: false, sealed: false, muted: false,
+  });
+  const state = Object.assign(DEFAULTS(), store.get());
+  const save = () => store.set(state);
+
+  const pick = {
+    night: () => G.nights.find((n) => n.id === state.night),
+    table: () => G.restaurants.find((r) => r.id === state.table),
+    afternoon: () => (state.afternoon === G.activity.id ? G.activity : undefined),
+    golden: () => G.golden.find((g) => g.id === state.golden),
+  };
+  const allPicked = () => ["night", "afternoon", "golden", "table"].every((k) => pick[k]());
+
+  /* ── Dates ──────────────────────────────────────────────── */
+  const toDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
+  const fmt = (iso, opts) => toDate(iso).toLocaleDateString("en-US", opts);
+  const fmtShort = (iso) => fmt(iso, { weekday: "short", month: "short", day: "numeric" });
+  const fmtLong = (iso) => fmt(iso, { weekday: "long", month: "long", day: "numeric" });
+  const daysUntil = (iso) => {
+    const now = new Date();
+    const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return Math.round((toDate(iso) - today) / 864e5);
+  };
+  const awayText = (iso) => {
+    const d = daysUntil(iso);
+    return d > 1 ? `${d} sleeps away` : d === 1 ? "Tomorrow!" : d === 0 ? "Tonight!" : "Already happened";
+  };
+
+  /* ── Icons ──────────────────────────────────────────────── */
+  const svg = (inner, vb = "0 0 24 24") =>
+    `<svg viewBox="${vb}" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${inner}</svg>`;
+  const ICON = {
+    check: svg('<path d="M5 12.5l4.2 4L19 7" stroke-width="2.6"/>'),
+    lock: svg('<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/>'),
+    bow: '<svg viewBox="0 0 34 24" aria-hidden="true"><path d="M17 11C13 3 3 2 3 9s10 5 14 2zm0 0c4-8 14-9 14-2s-10 5-14 2z" fill="#e3cc94"/><path d="M15.5 12 11 22l3-1 1.4 2.5L18 13zm3 0L23 22l-3-1-1.4 2.5L16 13z" fill="#c8a45d"/><rect x="14" y="8" width="6" height="6.5" rx="2.4" fill="#c8a45d"/></svg>',
+  };
+
+  const miniBow = (id) => `
+    <svg class="mini-bow" viewBox="0 0 240 170" aria-hidden="true">
+      <defs><linearGradient id="${id}" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#efe4cd"/><stop offset="1" stop-color="#cdbd9a"/>
+      </linearGradient></defs>
+      <path d="M120 84C92 30 22 22 20 64c-2 38 64 44 100 20z" fill="url(#${id})"/>
+      <path d="M120 84c28-54 98-62 100-20 2 38-64 44-100 20z" fill="url(#${id})"/>
+      <path d="M120 84C96 58 52 52 46 70c6 16 46 22 74 14zm0 0c24-26 68-32 74-14-6 16-46 22-74 14z" fill="#b3a07a" opacity=".45"/>
+      <rect x="104" y="68" width="32" height="34" rx="12" fill="url(#${id})"/>
+    </svg>`;
+
+  // Noki, front view: a white Samoyed puppy in a Santa hat.
+  const INK = "#13271d", FUR = "#fffdf8";
+  const inkA = `stroke="${INK}" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"`;
+  const fluff = (circles, fill) =>
+    circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r + 3.5}" fill="${INK}"/>`).join("") +
+    circles.map(([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}"/>`).join("");
+  const PUP_SVG = `
+    <svg viewBox="0 0 220 220" aria-hidden="true">
+      <path d="M58 104L64 40L110 80Z" fill="${FUR}" ${inkA}/><path d="M69 90L72 56L99 80Z" fill="#f2c4c0"/>
+      <path d="M162 104L156 40L110 80Z" fill="${FUR}" ${inkA}/><path d="M151 90L148 56L121 80Z" fill="#f2c4c0"/>
+      ${fluff([[110, 122, 54], [66, 142, 24], [154, 142, 24], [86, 172, 24], [134, 172, 24], [110, 180, 26], [80, 92, 16], [140, 92, 16]], FUR)}
+      <ellipse cx="110" cy="186" rx="34" ry="10" fill="#e6eae5"/>
+      <ellipse cx="88" cy="118" rx="7.5" ry="8.5" fill="#1a1512"/><ellipse cx="132" cy="118" rx="7.5" ry="8.5" fill="#1a1512"/>
+      <circle cx="90.6" cy="114.4" r="2.6" fill="#fff"/><circle cx="134.6" cy="114.4" r="2.6" fill="#fff"/>
+      <ellipse cx="72" cy="142" rx="9" ry="5" fill="#f2a7a0" opacity=".5"/><ellipse cx="148" cy="142" rx="9" ry="5" fill="#f2a7a0" opacity=".5"/>
+      <path d="M100 136q10-6 20 0-2 9-10 11-8-2-10-11z" fill="#1a1512"/>
+      <path d="M104 156q6 13 12 0z" fill="#ef8f95" stroke="#1a1512" stroke-width="1.5"/>
+      <path d="M110 147v5m0 0q-8 8-16 2m16-2q8 8 16 2" stroke="#1a1512" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+      <path d="M80 82Q98 30 148 40Q170 46 174 70L160 74Q154 58 142 60Q146 70 146 82Z" fill="#1d3d2f" ${inkA}/>
+      <rect x="74" y="74" width="80" height="17" rx="8.5" fill="#f6efe2" ${inkA} transform="rotate(-6 114 82)"/>
+      <circle cx="172" cy="74" r="10" fill="#f6efe2" ${inkA}/>
+      <path d="M80 200q30 12 60 0" stroke="#c8a45d" stroke-width="8" fill="none" stroke-linecap="round"/>
+      <circle cx="110" cy="208" r="7" fill="#e3cc94" stroke="#8f6f35" stroke-width="1.5"/>
+    </svg>`;
+
+  /* ── Snow + confetti ────────────────────────────────────── */
+  const fx = (() => {
+    const snow = $("#snow"), conf = $("#confetti");
+    const sx = snow.getContext("2d"), cx = conf.getContext("2d");
+    const COLORS = ["#e3cc94", "#c8a45d", "#f6efe2", "#a9bdb0", "#fffaf0"];
+    let W = 0, H = 0, dpr = 1, flakes = [], bits = [];
+
+    const flake = (anywhere) => {
+      const r = Math.random() * 2.1 + 0.6;
+      return { x: Math.random() * W, y: anywhere ? Math.random() * H : -8, r, vy: r * 0.32 + 0.2, ph: Math.random() * 6.28, a: Math.random() * 0.45 + 0.35 };
+    };
+    function resize() {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      W = innerWidth; H = innerHeight;
+      for (const [c, ctx] of [[snow, sx], [conf, cx]]) {
+        c.width = W * dpr; c.height = H * dpr;
+        c.style.width = W + "px"; c.style.height = H + "px";
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+      const target = reduced ? 0 : Math.min(150, Math.round((W * H) / 9000));
+      while (flakes.length < target) flakes.push(flake(true));
+      flakes.length = target;
+    }
+    function star(ctx, r) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 ? r * 0.38 : r, a = (i * Math.PI) / 4;
+        ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+    function tick(t) {
+      sx.clearRect(0, 0, W, H);
+      sx.fillStyle = "#fff";
+      for (const f of flakes) {
+        f.y += f.vy; f.x += Math.sin(t / 1600 + f.ph) * 0.35;
+        if (f.y > H + 8) Object.assign(f, flake(false));
+        sx.globalAlpha = f.a;
+        sx.beginPath(); sx.arc(f.x, f.y, f.r, 0, 6.28); sx.fill();
+      }
+      if (bits.length) {
+        cx.clearRect(0, 0, W, H);
+        for (const b of bits) {
+          b.vy += 0.2; b.vx *= 0.985; b.vy *= 0.985;
+          b.x += b.vx; b.y += b.vy; b.rot += b.vr; b.life -= 0.0045;
+          cx.save();
+          cx.globalAlpha = Math.max(0, Math.min(1, b.life * 1.6));
+          cx.translate(b.x, b.y); cx.rotate(b.rot);
+          cx.fillStyle = b.c;
+          b.star ? star(cx, b.w * 0.9) : cx.fillRect(-b.w / 2, -b.h / 2, b.w, b.h);
+          cx.restore();
+        }
+        bits = bits.filter((b) => b.life > 0 && b.y < H + 40);
+        if (!bits.length) cx.clearRect(0, 0, W, H);
+      }
+      requestAnimationFrame(tick);
+    }
+    function burst(x = W / 2, y = H / 2, n = 160) {
+      if (reduced) return;
+      // A modal <dialog> sits in the top layer, above any z-index — draw inside it while it's open.
+      const host = $("#sheet").open ? $("#sheet") : document.body;
+      if (conf.parentNode !== host) host.appendChild(conf);
+      for (let i = 0; i < n; i++) {
+        const ang = Math.random() * 6.28, sp = Math.random() * 10 + 3;
+        bits.push({
+          x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp - 5,
+          rot: Math.random() * 6, vr: (Math.random() - 0.5) * 0.3,
+          w: Math.random() * 7 + 4, h: Math.random() * 4 + 2,
+          c: COLORS[i % COLORS.length], star: Math.random() < 0.28, life: 1,
+        });
+      }
+    }
+    addEventListener("resize", resize);
+    resize();
+    requestAnimationFrame(tick);
+    return { burst };
+  })();
+
+  /* ── Screens ────────────────────────────────────────────── */
+  function show(id) {
+    $$(".screen").forEach((s) => s.classList.toggle("is-active", s.id === id));
+    document.body.dataset.screen = id;
+  }
+  function enterHub(animate) {
+    show("hub");
+    const hub = $("#hub");
+    hub.classList.remove("in-town");
+    document.body.classList.remove("hub-ready");
+    hub.classList.remove("is-revealed", "is-settled");
+    clearTimeout(enterHub.t);
+    if (!animate) return hub.classList.add("is-settled");
+    void hub.offsetWidth; // restart the entrance animation
+    hub.classList.add("is-revealed");
+    // Once it has played, freeze it so re-rendered tiles don't replay their delays.
+    enterHub.t = setTimeout(() => hub.classList.add("is-settled"), 2000);
+  }
+
+  // "Ready? Awoo woo!" → a wall of snow sweeps up, Noki dashes across, and it clears onto the snow park.
+  const wait = (ms) => new Promise((r) => setTimeout(r, reduced ? 0 : ms));
+  function showTown() {
+    $("#hub").classList.add("in-town");
+    scrollTo(0, 0);
+    town.render();
+    document.body.classList.add("hub-ready");
+    const hello = allPicked() && !state.giftcard ? "One more present is waiting…" : state.unwrapped.night ? "Awoo! Welcome back." : "Awoo! Tap a present.";
+    setTimeout(() => town.say(hello, 3200), reduced ? 0 : 900);
+  }
+  async function enterTown() {
+    const wipe = $("#snowwipe");
+    if (reduced) return showTown();
+    wipe.hidden = false;
+    wipe.classList.remove("go"); void wipe.offsetWidth; wipe.classList.add("go");
+    await wait(720);   // fully covered
+    showTown();
+    await wait(1000);
+    wipe.hidden = true;
+  }
+  $("#to-town").addEventListener("click", enterTown);
+
+  /* ── 1. Lock ────────────────────────────────────────────── */
+  const normalize = (s) => s.toLowerCase().replace(/[^a-z]/g, "");
+  async function hash(str) {
+    try {
+      const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(str));
+      return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+    } catch {
+      return sha256Hex(str); // crypto.subtle needs https or localhost
+    }
+  }
+  $("#lock-form").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const input = $("#pw"), err = $("#lock-error"), wrap = $("#tag-wrap");
+    if ((await hash(normalize(input.value))) === G.passwordHash) {
+      state.unlocked = true; save();
+      startMusic();
+      input.blur();
+      $("#lock").classList.add("is-unlocked");
+      setTimeout(() => show("gift"), reduced ? 0 : 650);
+    } else {
+      err.textContent = "Hmm, that sounds a little grinchy. Try again.";
+      wrap.classList.remove("shake"); void wrap.offsetWidth; wrap.classList.add("shake");
+      input.select();
+    }
+  });
+
+  /* ── 2. Gift ────────────────────────────────────────────── */
+  $("#box").addEventListener("click", () => {
+    const gift = $("#gift");
+    if (gift.classList.contains("is-opening")) return;
+    gift.classList.add("is-opening");
+    // Hub sits underneath (still invisible) while the paper parts.
+    $("#hub").classList.add("is-active");
+    const bow = $(".bow").getBoundingClientRect();
+    setTimeout(() => fx.burst(bow.left + bow.width / 2, bow.top + bow.height / 2), 900);
+    setTimeout(() => {
+      gift.classList.remove("is-opening");
+      state.opened = true; save();
+      enterHub(true);
+    }, reduced ? 0 : 1500);
+  });
+
+  /* ── 3. Hub: the town ───────────────────────────────────── */
+  const PLACES = [
+    { key: "night", no: "01", title: "The Night", kicker: "No. 1 · The night",
+      status: () => (pick.night() ? fmtShort(pick.night().date) : "Fri or Sat?") },
+    { key: "afternoon", no: "02", title: "The Afternoon", kicker: "No. 2 · The afternoon",
+      status: () => pick.afternoon()?.name ?? "A surprise" },
+    { key: "golden", no: "03", title: "The Golden Hour", kicker: "No. 3 · Five o'clock",
+      status: () => pick.golden()?.name ?? "Before dinner" },
+    { key: "table", no: "04", title: "The Table", kicker: "No. 4 · Dinner",
+      status: () => pick.table()?.name ?? "Choose your spot" },
+    { key: "pup", no: "05", title: `${G.pup}'s Place`, kicker: `No. 5 · ${G.pup}'s night in`,
+      status: () => `${G.pup} stays with ${G.from}` },
+    { key: "note", no: "06", title: "A Note", kicker: "No. 6 · A note",
+      status: () => (state.letterOpen ? "Read" : "Still sealed") },
+    { key: "after", no: "07", title: "One More Thing", kicker: "",
+      status: () => (state.giftcard ? "No takebacks" : "Waiting for you") },
+  ];
+  const isDone = (key) => (key in pick ? !!pick[key]() : key === "note" ? !!state.letterOpen : !!state.seen[key]);
+  const townStatus = (key) => {
+    if (key === "after") return !allPicked() ? "locked" : state.giftcard ? "done" : "new";
+    const unwrapped = state.unwrapped[key] || (key === "afternoon" && pick.afternoon());
+    return !unwrapped ? "new" : isDone(key) ? "done" : "open";
+  };
+
+  const town = createTown({
+    el: $("#town"), places: PLACES, reduced,
+    status: townStatus,
+    markUnwrapped(key) {
+      state.unwrapped[key] = true;
+      if (key === "afternoon") state.afternoon = G.activity.id;
+      save(); renderList(); renderBar();
+    },
+    onArrive: (key, from) => (key === "after" ? openStage(from) : openPanel(key)),
+    burst: (x, y, n) => fx.burst(x, y, n),
+  });
+
+  function renderList() {
+    $("#list").innerHTML = PLACES.map((p) => {
+      const st = townStatus(p.key);
+      return `<button type="button" class="chip is-${st}" data-go="${p.key}">
+        <span class="chip-dot">${st === "done" ? ICON.check : st === "locked" ? ICON.lock : st === "new" ? ICON.bow : "?"}</span>
+        <span class="chip-text"><b>${esc(p.title)}</b><small>${esc(st === "locked" ? "Locked for now" : st === "new" ? "Unopened" : p.status())}</small></span>
+      </button>`;
+    }).join("");
+  }
+  function renderBar() {
+    const parts = [pick.night() && fmtShort(pick.night().date), pick.afternoon()?.name, pick.golden()?.name, pick.table()?.name].filter(Boolean);
+    const left = ["night", "afternoon", "golden", "table"].filter((k) => !pick[k]()).length;
+    const waiting = allPicked() && !state.giftcard;
+    $("#bar-text").innerHTML = waiting ? "All picked. <b>One more present</b> is waiting…"
+      : parts.length ? parts.map((p) => `<b>${esc(p)}</b>`).join(" · ") + (left ? ` · ${left} to go` : "")
+      : "Make your picks, then lock it in.";
+    $("#bar-btn").textContent = waiting ? "Find it →" : state.sealed ? "Your ticket" : "Lock it in";
+  }
+  const renderPill = () => ($("#date-pill").textContent = fill(G.datePill));
+  // The next unfinished spot, in order (skipping `except`, the panel you're in).
+  function nextUp(except) {
+    const n = PLACES.find((p) => p.key !== "after" && p.key !== except && townStatus(p.key) !== "done");
+    return n ? n.key : allPicked() && !state.giftcard ? "after" : null;
+  }
+  function renderGuide() {
+    const n = nextUp(), started = Object.keys(state.unwrapped).length > 0;
+    $("#guide").innerHTML = !started ? `Six presents are hidden around the park. Tap one and ${esc(G.pup)} will walk you there.`
+      : n === "after" ? `One more present… walk ${esc(G.pup)} off to the <b>right</b> →`
+      : n ? `Next up: walk ${esc(G.pup)} to <b>${esc(place(n).title)}</b>`
+      : "That's everything! Lock it in below.";
+  }
+  const refresh = () => { renderList(); renderBar(); renderPill(); renderGuide(); town.update(); };
+
+  /* ── Sheet panels ───────────────────────────────────────── */
+  const sheet = $("#sheet"), body = $("#sheet-body");
+  let current = null;
+
+  // No "Next" buttons: picks send you straight back to the park, where Noki points to the next spot.
+  const nextFoot = (key) => {
+    const n = nextUp(key);
+    const hint = key in pick && key !== "afternoon" ? "Pick one and you'll head straight back to the park."
+      : n && n !== "after" ? `Then walk ${G.pup} to ${place(n).title}.` : "";
+    return `<div class="sheet-foot">
+      <p class="foot-hint">${esc(hint)}</p>
+      <button type="button" class="btn btn-ever" data-close>Back to town →</button>
+    </div>`;
+  };
+  const mapsUrl = (o) => o.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.name + " Boston")}`;
+  const optionList = (field, items) => `<div class="opts">${items.map((o) => `
+      <div class="opt ${state[field] === o.id ? "is-on" : ""}">
+        <button type="button" class="opt-main" data-pick="${field}" data-id="${o.id}" aria-pressed="${state[field] === o.id}">
+          <span class="opt-meta">${esc(o.cuisine)} · ${esc(o.area)}</span>
+          <span class="opt-name">${esc(o.name)}</span>
+          <span class="opt-blurb">${esc(o.blurb)}</span>
+          <span class="opt-radio">${ICON.check}</span>
+        </button>
+        <a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>
+      </div>`).join("")}</div>`;
+
+  const PANELS = {
+    night: () => `
+      <h2 id="sheet-title">Which night is <em>yours?</em></h2>
+      <p class="sub">${esc(G.nightNote)}</p>
+      <div class="cals">${G.nights.map((n) => `
+        <button type="button" class="cal" data-pick="night" data-id="${n.id}" aria-pressed="${state.night === n.id}">
+          <span class="cal-mon">${esc(fmt(n.date, { month: "long", year: "numeric" }))}</span>
+          <span class="cal-day">${toDate(n.date).getDate()}</span>
+          <span class="cal-dow">${esc(fmt(n.date, { weekday: "long" }))}</span>
+          <span class="cal-away">${esc(awayText(n.date))}</span>
+          <span class="stamp">Ours</span>
+        </button>`).join("")}
+      </div>
+      ${nextFoot("night")}`,
+
+    golden: () => `
+      <h2 id="sheet-title">The golden <em>hour</em></h2>
+      <p class="sub">${esc(G.goldenNote)}</p>
+      ${optionList("golden", G.golden)}
+      ${nextFoot("golden")}`,
+
+    table: () => `
+      <h2 id="sheet-title">A table for <em>two</em></h2>
+      <p class="sub">${G.restaurants.length === 1 ? "A spot" : `${G.restaurants.length} spots`} I picked out for you. Choose the one that sounds like your night.</p>
+      ${optionList("table", G.restaurants)}
+      <p class="note-line">${esc(G.restaurantNote)}</p>
+      ${nextFoot("table")}`,
+
+    afternoon: () => {
+      const a = G.activity;
+      if (!pick.afternoon()) return `
+        <h2 id="sheet-title">Something to do <em>first</em></h2>
+        <p class="sub">Before dinner, an afternoon out. I already picked it. Go on, unwrap it.</p>
+        <button type="button" class="mini" data-act="unwrap" aria-label="Unwrap the afternoon">
+          <span class="mini-lid"><span class="mini-ribbon"></span>${miniBow("bow-panel")}</span>
+          <span class="mini-base"><span class="mini-ribbon"></span></span>
+        </button>
+        <p class="mini-hint">Tap to unwrap</p>
+        ${nextFoot("afternoon")}`;
+      return `
+        <h2 id="sheet-title">An afternoon <em>out</em></h2>
+        <p class="sub">Make a whole day of it. Here's where you're starting.</p>
+        <div class="reveal">
+          <p class="reveal-kicker">Your afternoon</p>
+          <p class="reveal-name">${esc(a.name)}</p>
+          <p class="reveal-meta">${esc(a.kind)} · ${esc(a.area)}</p>
+          <p class="reveal-blurb">${esc(a.blurb)}</p>
+          <a class="opt-link" href="${esc(mapsUrl(a))}" target="_blank" rel="noopener">Look it up ↗</a>
+        </div>
+        <p class="note-line">${esc(G.activityNote)}</p>
+        ${nextFoot("afternoon")}`;
+    },
+
+    pup: () => `
+      <div class="pup-hero">${G.pupPhoto
+        ? `<figure class="polaroid"><img src="${esc(G.pupPhoto)}" alt="${esc(G.pup)}"><figcaption>${esc(G.pup)}</figcaption></figure>`
+        : `<div class="pup-frame">${PUP_SVG}</div>`}</div>
+      <h2 id="sheet-title">${esc(G.pup)}'s <em>night in</em></h2>
+      <p class="sub">You two go have fun. ${esc(G.pup)} and I have plans of our own.</p>
+      <h3>The itinerary</h3>
+      <ol class="plan">${G.pupPlan.map((p) => `<li><b>${esc(p.title)}</b><span>${esc(p.text)}</span></li>`).join("")}</ol>
+      <h3>Leave me a note with</h3>
+      <ul class="needs">${G.pupNeeds.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
+      ${nextFoot("pup")}`,
+
+    note: () => !state.letterOpen ? `
+      <h2 id="sheet-title">Something came in the <em>mail</em></h2>
+      <p class="sub">It's sealed with a little gold heart. Go on.</p>
+      <button type="button" class="envelope" data-act="envelope" aria-label="Open the envelope">
+        <span class="env-back"></span>
+        <span class="env-letter"><span>${esc(G.letter.hello)}</span></span>
+        <span class="env-front"></span>
+        <span class="env-flap"></span>
+        <span class="env-seal">♥</span>
+      </button>
+      <p class="mini-hint">Tap to open</p>
+      ${nextFoot("note")}` : `
+      <h2 id="sheet-title" class="sr-only">A note</h2>
+      <article class="letter">
+        <p class="hello">${esc(G.letter.hello)},</p>
+        ${G.letter.body.map((p) => `<p>${esc(p)}</p>`).join("")}
+        <p class="sign">${esc(G.letter.signoff)}<span>${esc(G.from)}</span></p>
+      </article>
+      ${nextFoot("note")}`,
+
+    seal: () => {
+      const n = pick.night(), t = pick.table(), a = pick.afternoon(), g = pick.golden();
+      const row = (label, val, key, cta = "Choose") =>
+        `<dt>${label}</dt><dd>${val ? esc(val) : `<button type="button" class="link-btn" data-open="${key}">${cta} →</button>`}</dd>`;
+      const ready = n && t;
+      const channels = [
+        G.contact.phone && `<button type="button" class="btn btn-gold" data-act="sms">Text ${esc(G.from)} our picks</button>`,
+        G.contact.email && `<button type="button" class="btn ${G.contact.phone ? "btn-ghost" : "btn-gold"}" data-act="email">Email ${esc(G.from)} our picks</button>`,
+        `<button type="button" class="btn btn-ghost" data-act="copy">Copy</button>`,
+        n && `<button type="button" class="btn btn-ghost" data-act="ics">Add to calendar</button>`,
+      ].filter(Boolean).join("");
+      return `
+        <h2 id="sheet-title">Your <em>ticket</em></h2>
+        <p class="sub">${ready ? "Look it over, then send it my way. That's it, you're done." : "Almost there. Pick a night and a table to finish your ticket."}</p>
+        <div class="ticket ${state.sealed ? "is-sealed" : ""}" id="ticket">
+          <div class="ticket-main">
+            <p class="ticket-kicker">Date night · Admit two</p>
+            <p class="ticket-names">${esc(G.couple)}</p>
+            <dl>
+              ${row("Night", n && fmtLong(n.date), "night")}
+              ${row("First", a?.name, "afternoon", "Unwrap")}
+              ${row("Then", g?.name, "golden")}
+              ${row("Dinner", t?.name, "table")}
+              ${state.giftcard ? `<dt>Paid</dt><dd>Dinner's on ${esc(G.from)}</dd>` : ""}
+              <dt>Pup</dt><dd>${esc(G.pup)} + ${esc(G.from)}</dd>
+            </dl>
+          </div>
+          <div class="ticket-stub">
+            <span class="stub-mon">${n ? esc(fmt(n.date, { month: "short" })) : "Jan"}</span>
+            <span class="stub-day">${n ? toDate(n.date).getDate() : "?"}</span>
+            <span class="stub-mon">${n ? esc(fmt(n.date, { weekday: "short" })) : "Fri/Sat"}</span>
+            <span class="stub-admit">Admit two</span>
+          </div>
+          <span class="ticket-stamp">Locked in</span>
+        </div>
+        ${ready ? `<div class="send">${channels}</div>` : ""}
+        ${n ? `<p class="countdown">${esc(awayText(n.date).replace("away", "to go"))}</p>` : ""}`;
+    },
+  };
+
+  PANELS.restart = () => `
+    <h2 id="sheet-title">Start <em>over?</em></h2>
+    <p class="sub">This clears every pick and wraps everything back up, so you can open it all again from the very first present.</p>
+    <div class="sheet-foot">
+      <button type="button" class="btn btn-ghost" data-close>Keep my picks</button>
+      <button type="button" class="btn btn-ever" data-act="restart">Start over</button>
+    </div>`;
+
+  function openPanel(key) {
+    current = key;
+    if (place(key) && !(key in pick)) { state.seen[key] = true; save(); }
+    $("#sheet-kicker").textContent = place(key)?.kicker || (key === "restart" ? "Start over" : "Lock it in");
+    body.classList.add("is-fresh"); // entrance animations only on a fresh open, not on re-renders
+    body.innerHTML = PANELS[key]();
+    body.scrollTop = 0;
+    if (!sheet.open) sheet.showModal();
+    refresh();
+  }
+  function place(key) { return PLACES.find((t) => t.key === key); }
+  function rerender() {
+    const y = body.scrollTop;
+    body.classList.remove("is-fresh");
+    body.innerHTML = PANELS[current]();
+    body.scrollTop = y;
+    refresh();
+  }
+
+  document.addEventListener("click", (e) => {
+    const goBtn = e.target.closest("[data-go]");
+    if (goBtn) {
+      if (sheet.open) sheet.close();
+      const t = $("#town"), r = t.getBoundingClientRect();
+      const offscreen = r.top < 0 || r.bottom > innerHeight;
+      if (offscreen) t.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+      return setTimeout(() => town.go(goBtn.dataset.go), offscreen && !reduced ? 450 : 0);
+    }
+    const open = e.target.closest("[data-open]");
+    if (open) return openPanel(open.dataset.open);
+    if (e.target.closest("[data-close]")) return sheet.close();
+    const choice = e.target.closest("[data-pick]");
+    if (choice) {
+      const { pick: field, id } = choice.dataset;
+      state[field] = state[field] === id ? null : id;
+      state.sealed = false;
+      save(); rerender();
+      const picked = body.querySelector(`[data-pick="${field}"][data-id="${id}"]`);
+      if (picked) {
+        picked.focus({ preventScroll: true });
+        if (state[field] === id) {
+          (picked.closest(".opt") || picked).classList.add("just");
+          const r = (picked.querySelector(".opt-radio, .stamp") || picked).getBoundingClientRect();
+          fx.burst(r.left + r.width / 2, r.top + r.height / 2, 44);
+          // let the stamp/check land, then straight back to the park
+          clearTimeout(openPanel.back);
+          openPanel.back = setTimeout(() => { if (sheet.open && current === field) sheet.close(); }, reduced ? 300 : 950);
+        }
+      }
+      return;
+    }
+    const act = e.target.closest("[data-act]");
+    if (act) return ACTIONS[act.dataset.act]();
+  });
+  $("#bar-btn").addEventListener("click", () => {
+    if (!(allPicked() && !state.giftcard)) return openPanel("seal");
+    const t = $("#town");
+    t.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "center" });
+    setTimeout(() => town.go("after"), reduced ? 0 : 450);
+  });
+  sheet.addEventListener("click", (e) => { if (e.target === sheet) sheet.close(); }); // backdrop tap
+  sheet.addEventListener("close", () => {
+    const from = current;
+    current = null; refresh();
+    // The moment the last pick lands, the locked spot opens up.
+    if (allPicked() && !state.announced && !state.giftcard) {
+      state.announced = true; save();
+      setTimeout(() => town.announce("after", "Wait… one more present!"), reduced ? 0 : 450);
+    } else if (place(from)) {
+      const n = nextUp();
+      if (n && n !== "after") setTimeout(() => town.hint(n, `Next stop: ${place(n).title}!`), reduced ? 0 : 350);
+    }
+  });
+
+  /* ── Sending the RSVP ───────────────────────────────────── */
+  function message() {
+    const n = pick.night(), t = pick.table(), a = pick.afternoon(), g = pick.golden();
+    return [
+      `Hi ${G.from}! Locking in our Christmas gift 🎁`,
+      n && `Night: ${fmtLong(n.date)}`,
+      a && `Afternoon: ${a.name}`,
+      g && `Golden hour: ${g.name}`,
+      t && `Dinner: ${t.name}`,
+      state.giftcard && `Gift card: opened. No takebacks.`,
+      `${G.pup} says hi 🐾`,
+    ].filter(Boolean).join("\n");
+  }
+  function seal() {
+    state.sealed = true; save();
+    $("#ticket")?.classList.add("is-sealed");
+    renderBar();
+    const r = $("#ticket")?.getBoundingClientRect();
+    if (r) fx.burst(r.left + r.width / 2, r.top + r.height / 2, 120);
+  }
+  function toast(text) {
+    let el = $(".toast");
+    if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); }
+    (sheet.open ? sheet : document.body).appendChild(el);
+    el.textContent = text;
+    el.classList.add("is-on");
+    clearTimeout(el._t);
+    el._t = setTimeout(() => el.classList.remove("is-on"), 2200);
+  }
+  const icsEsc = (s) => s.replace(/[\\;,]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
+  const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
+
+  const ACTIONS = {
+    restart() {
+      const keep = { unlocked: true, muted: state.muted };
+      for (const k of Object.keys(state)) delete state[k];
+      Object.assign(state, DEFAULTS(), keep); save();
+      sheet.close();
+      town.reset();
+      $("#gift").classList.remove("is-opening");
+      document.body.classList.remove("hub-ready");
+      show("gift");
+      scrollTo(0, 0);
+    },
+    unwrap() {
+      const mini = $(".mini", body);
+      if (!mini || mini.classList.contains("is-unwrapping")) return;
+      mini.classList.add("is-unwrapping");
+      const r = mini.getBoundingClientRect();
+      setTimeout(() => {
+        state.afternoon = G.activity.id; state.sealed = false; save();
+        rerender();
+        $(".reveal", body)?.classList.add("is-new");
+        state.unwrapped.afternoon = true; save(); refresh();
+        fx.burst(r.left + r.width / 2, r.top + r.height / 3, 130);
+      }, reduced ? 0 : 1050);
+    },
+    envelope() {
+      const env = $(".envelope", body);
+      if (!env || env.classList.contains("is-open")) return;
+      env.classList.add("is-open");
+      setTimeout(() => {
+        state.letterOpen = true; save();
+        rerender();
+        $(".letter", body)?.classList.add("is-new");
+        const r = $(".letter", body)?.getBoundingClientRect();
+        if (r) fx.burst(r.left + r.width / 2, r.top + 60, 60);
+      }, reduced ? 0 : 1400);
+    },
+    sms() {
+      seal();
+      location.href = `sms:${G.contact.phone}?&body=${encodeURIComponent(message())}`;
+    },
+    email() {
+      seal();
+      location.href = `mailto:${G.contact.email}?subject=${encodeURIComponent("Our date night picks 🎁")}&body=${encodeURIComponent(message())}`;
+    },
+    async copy() {
+      try { await navigator.clipboard.writeText(message()); }
+      catch {
+        const ta = Object.assign(document.createElement("textarea"), { value: message() });
+        body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
+      }
+      seal();
+      toast(`Copied. Send it to ${G.from}!`);
+    },
+    ics() {
+      const n = pick.night(), t = pick.table(), a = pick.afternoon(), g = pick.golden();
+      const start = toDate(n.date), end = new Date(start); end.setDate(end.getDate() + 1);
+      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
+      const desc = [a && `Afternoon: ${a.name}`, g && `Golden hour: ${g.name}`, t && `Dinner: ${t.name}`, `${G.pup} is with ${G.from}.`].filter(Boolean).join("\n");
+      const ics = [
+        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//raynerlee.com//christmas//EN", "CALSCALE:GREGORIAN",
+        "BEGIN:VEVENT",
+        `UID:date-night-${ymd(start)}@raynerlee.com`,
+        `DTSTAMP:${stamp}`,
+        `DTSTART;VALUE=DATE:${ymd(start)}`,
+        `DTEND;VALUE=DATE:${ymd(end)}`,
+        `SUMMARY:${icsEsc("Date night" + (t ? ` at ${t.name}` : ""))}`,
+        `DESCRIPTION:${icsEsc(desc)}`,
+        "END:VEVENT", "END:VCALENDAR",
+      ].join("\r\n");
+      const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+      const link = Object.assign(document.createElement("a"), { href: url, download: "date-night.ics" });
+      document.body.appendChild(link); link.click(); link.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    },
+  };
+
+  /* ── 4. The last present: lights out, then the gift card ── */
+  const stage = $("#stage"), iris = $("#iris");
+  let staging = false;
+  const maxR = () => Math.hypot(innerWidth, innerHeight);
+  const centerOf = (el) => { const r = el.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; };
+
+  function irisTo([x, y], from, to, ms) { // a closing/opening circle, like an old cartoon
+    return new Promise((done) => {
+      iris.hidden = false;
+      const t0 = performance.now();
+      const frame = (t) => {
+        const k = ms ? Math.min(1, (t - t0) / ms) : 1;
+        const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
+        const r = from + (to - from) * e;
+        const m = `radial-gradient(circle at ${x}px ${y}px, transparent ${r}px, #000 ${r + 1.5}px)`;
+        iris.style.webkitMaskImage = m; iris.style.maskImage = m;
+        if (k < 1) requestAnimationFrame(frame); else done();
+      };
+      requestAnimationFrame(frame);
+    });
+  }
+  const mid = () => [innerWidth / 2, innerHeight / 2];
+
+  function renderStage() {
+    const t = pick.table(), n = pick.night(), C = G.giftCard;
+    $("#gc-title").textContent = C.title;
+    $("#gc-for").innerHTML = t ? `Good for dinner at <b>${esc(t.name)}</b>` : "Good for one dinner for two";
+    $("#gc-num").textContent = `•••• ${n ? n.date.slice(5).replace("-", "") : "1225"}`;
+    $("#gc-amt").textContent = C.amount || "";
+    $("#gc-names").textContent = `For ${fill(G.couple)} · from ${G.from}`;
+    $(".gcard-back span").textContent = G.from.charAt(0);
+    C.stamps.forEach((txt, i) => ($(`.gstamp-${i + 1}`).textContent = txt));
+    const done = !!state.giftcard;
+    stage.classList.toggle("is-done", done);
+    stage.classList.remove("is-opening", "is-revealed");
+    $("#big-gift").classList.remove("is-unwrapping");
+    $("#gcard").classList.toggle("is-in", done);
+    $$(".gstamp").forEach((s) => s.classList.toggle("is-on", done));
+  }
+  // Noki walked off the right edge of town; the next page opens with Noki walking in from the left.
+  const stageNoki = $("#stage-noki");
+  stageNoki.innerHTML = `<svg viewBox="-60 -112 140 120">${town.nokiSVG}</svg>`;
+  $(".sw-noki").innerHTML = `<svg viewBox="-60 -112 140 120">${town.nokiSVG}</svg>`;
+  $(".noki", $(".sw-noki")).classList.add("walking");
+  $(".intro-pup").innerHTML = PUP_SVG;
+  const stageNokiWalk = (on) => $(".noki", stageNoki).classList.toggle("walking", on);
+  async function openStage(from) {
+    if (staging) return;
+    staging = true;
+    const y = (from || mid())[1];
+    await irisTo([innerWidth, y], maxR(), 0, reduced ? 0 : 750);
+    renderStage();
+    stageNoki.className = "stage-noki";
+    stage.hidden = false;
+    document.body.classList.add("stage-on");
+    void stageNoki.offsetWidth;
+    stageNokiWalk(true);
+    stageNoki.classList.add("is-in");
+    await irisTo([0, innerHeight * 0.6], 0, maxR(), reduced ? 0 : 850);
+    iris.hidden = true;
+    await wait(700);
+    stageNokiWalk(false);
+    staging = false;
+    (state.giftcard ? $("#stage-done") : $("#big-gift")).focus({ preventScroll: true });
+  }
+  async function closeStage() {
+    if (staging) return;
+    staging = true;
+    stageNokiWalk(true);
+    stageNoki.classList.remove("is-in");
+    stageNoki.classList.add("is-out");
+    await wait(800);
+    await irisTo([0, innerHeight * 0.6], maxR(), 0, reduced ? 0 : 600);
+    stage.hidden = true;
+    document.body.classList.remove("stage-on");
+    stageNokiWalk(false);
+    refresh();
+    town.returnFromRight(state.giftcard ? "No takebacks!" : "");
+    await irisTo([innerWidth, town.nokiPoint()[1]], 0, maxR(), reduced ? 0 : 800);
+    iris.hidden = true;
+    staging = false;
+  }
+  function slam(i) {
+    const s = $(`.gstamp-${i}`), card = $("#gcard");
+    s.classList.add("is-on");
+    card.classList.remove("thunk"); void card.offsetWidth; card.classList.add("thunk");
+    fx.burst(...centerOf(s), 50);
+  }
+  $("#big-gift").innerHTML = `<span class="mini-lid"><span class="mini-ribbon"></span>${miniBow("bow-stage")}</span><span class="mini-base"><span class="mini-ribbon"></span></span>`;
+  $("#big-gift").addEventListener("click", () => {
+    const gift = $("#big-gift");
+    if (state.giftcard || gift.classList.contains("is-unwrapping")) return;
+    const T = reduced ? 0 : 1;
+    gift.classList.add("is-unwrapping");
+    stage.classList.add("is-opening");
+    setTimeout(() => {
+      fx.burst(...centerOf(gift), 180);
+      stage.classList.add("is-revealed");
+      $("#gcard").classList.add("is-in");
+    }, 950 * T);
+    setTimeout(() => $(".noki", stageNoki).classList.add("hop"), 1200 * T);
+    setTimeout(() => slam(1), 2400 * T);
+    setTimeout(() => slam(2), 3200 * T);
+    setTimeout(() => {
+      state.giftcard = true; save();
+      stage.classList.add("is-done");
+      renderBar();
+      $("#stage-done").focus({ preventScroll: true });
+    }, 3800 * T);
+  });
+  $("#stage-done").addEventListener("click", closeStage);
+  addEventListener("keydown", (e) => { if (e.key === "Escape" && !stage.hidden && state.giftcard) closeStage(); });
+
+  /* ── Music ──────────────────────────────────────────────── */
+  // A playlist: each song plays through, then the next; after the last one it starts over.
+  const music = $("#music"), musicUI = $("#music-ui"), musicBtn = $("#music-btn");
+  const tracks = G.music?.tracks || [];
+  let track = 0, failures = 0;
+  function syncMusic() {
+    const on = !music.paused;
+    musicBtn.classList.toggle("is-playing", on);
+    musicBtn.setAttribute("aria-pressed", String(on));
+    musicBtn.setAttribute("aria-label", on ? "Pause music" : "Play music");
+  }
+  function load(i) {
+    track = (i + tracks.length) % tracks.length;
+    music.src = tracks[track].src;
+    $(".music-title").textContent = tracks[track].title || "";
+  }
+  function next(play) {
+    load(track + 1);
+    if (play) music.play().catch(() => {});
+  }
+  function startMusic() {
+    if (!tracks.length || state.muted || !music.paused) return;
+    music.play().catch(() => { /* blocked until a tap: the button still works later */ });
+  }
+  if (tracks.length) {
+    music.volume = G.music.volume ?? 0.35;
+    load(0);
+    music.addEventListener("loadedmetadata", () => { musicUI.hidden = false; failures = 0; });
+    music.addEventListener("ended", () => next(true));
+    music.addEventListener("error", () => { // a missing file: skip it, and hide the player if none load
+      if (++failures >= tracks.length) return (musicUI.hidden = true);
+      next(!state.muted && state.unlocked);
+    });
+    music.addEventListener("play", syncMusic);
+    music.addEventListener("pause", syncMusic);
+    musicBtn.addEventListener("click", () => {
+      state.muted = !music.paused; save();
+      state.muted ? music.pause() : music.play().catch(() => {});
+    });
+    $("#music-skip").addEventListener("click", () => {
+      state.muted = false; save();
+      next(true);
+    });
+    // Browsers only allow sound after a tap, so a returning visitor starts it on their first touch.
+    const firstTouch = (e) => {
+      if (e.target.closest?.("#music-ui")) return;
+      removeEventListener("pointerdown", firstTouch); removeEventListener("keydown", firstTouch);
+      startMusic();
+    };
+    if (state.unlocked) { addEventListener("pointerdown", firstTouch); addEventListener("keydown", firstTouch); }
+  }
+
+  /* ── Pure-JS SHA-256 fallback (ASCII input only) ────────── */
+  function sha256Hex(ascii) {
+    const K = [], H = [];
+    const frac = (x) => ((x - Math.floor(x)) * 4294967296) >>> 0;
+    for (let n = 2, found = 0; found < 64; n++) {
+      let prime = true;
+      for (let f = 2; f * f <= n; f++) if (n % f === 0) { prime = false; break; }
+      if (!prime) continue;
+      if (found < 8) H[found] = frac(Math.sqrt(n));
+      K[found++] = frac(Math.cbrt(n));
+    }
+    const bytes = [...ascii].map((c) => c.charCodeAt(0) & 255);
+    const bitLen = bytes.length * 8;
+    bytes.push(0x80);
+    while (bytes.length % 64 !== 56) bytes.push(0);
+    for (let i = 7; i >= 0; i--) bytes.push(i >= 4 ? 0 : (bitLen >>> (i * 8)) & 255);
+    const rotr = (x, n) => (x >>> n) | (x << (32 - n));
+    const w = new Array(64);
+    for (let off = 0; off < bytes.length; off += 64) {
+      for (let t = 0; t < 16; t++) {
+        const j = off + t * 4;
+        w[t] = (bytes[j] << 24) | (bytes[j + 1] << 16) | (bytes[j + 2] << 8) | bytes[j + 3];
+      }
+      for (let t = 16; t < 64; t++) {
+        const s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+        const s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+        w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+      }
+      let [a, b, c, d, e, f, g, h] = H;
+      for (let t = 0; t < 64; t++) {
+        const t1 = (h + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[t] + w[t]) | 0;
+        const t2 = ((rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;
+        h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0;
+      }
+      [a, b, c, d, e, f, g, h].forEach((v, i) => (H[i] = (H[i] + v) | 0));
+    }
+    return H.map((x) => (x >>> 0).toString(16).padStart(8, "0")).join("");
+  }
+  window.__sha256Hex = sha256Hex; // exposed for testing
+
+  /* ── Boot ───────────────────────────────────────────────── */
+  $$("[data-bind]").forEach((el) => (el.textContent = fill(G[el.dataset.bind] ?? "")));
+  document.title = `Something for ${G.couple}`;
+  refresh();
+  if (!state.unlocked) show("lock");
+  else if (!state.opened) show("gift");
+  else enterHub(false);
+})();

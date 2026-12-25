@@ -1,0 +1,166 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#10241a">
+  <title>Something for You Two</title>
+  <meta name="description" content="Wrapped and waiting. Bring the password.">
+  <meta property="og:title" content="A little something for you two">
+  <meta property="og:description" content="Wrapped and waiting. Bring the password.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='3' y='11' width='26' height='18' rx='3' fill='%231d3d2f'/%3E%3Crect x='2' y='8' width='28' height='6' rx='2' fill='%2328513f'/%3E%3Crect x='14' y='8' width='4' height='21' fill='%23f6efe2'/%3E%3Cpath d='M16 8c-3-6-9-5-7-1 1 2 4 1 7 1zm0 0c3-6 9-5 7-1-1 2-4 1-7 1z' fill='%23e3cc94'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400..700&family=Fraunces:ital,opsz,wght@0,9..144,300..600;1,9..144,300..600&family=Parisienne&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/christmas.css">
+</head>
+<body data-screen="lock">
+  <canvas id="snow" aria-hidden="true"></canvas>
+
+  <!-- ── 1. LOCK: a gift tag with a password ── -->
+  <main id="lock" class="screen is-active">
+    <div class="tag-wrap" id="tag-wrap">
+      <form class="tag" id="lock-form" autocomplete="off">
+        <span class="tag-hole" aria-hidden="true"></span>
+        <p class="tag-to">To</p>
+        <p class="tag-names" data-bind="couple"></p>
+        <p class="tag-from">from <span data-bind="from"></span></p>
+        <label for="pw" class="sr-only">Password</label>
+        <input id="pw" type="password" placeholder="Say the magic words" autocapitalize="off" spellcheck="false" required>
+        <button type="submit" class="btn btn-ever">Unwrap</button>
+        <p class="tag-hint" data-bind="hint"></p>
+        <p class="tag-error" id="lock-error" role="alert"></p>
+      </form>
+      <span class="tag-string" aria-hidden="true"></span>
+    </div>
+  </main>
+
+  <!-- ── 2. GIFT: tap to unwrap ── -->
+  <section id="gift" class="screen" aria-label="Your gift">
+    <button class="box" id="box" type="button" aria-label="Tap to open your gift">
+      <span class="paper paper-l"></span>
+      <span class="paper paper-r"></span>
+      <span class="ribbon rv rv-top"></span>
+      <span class="ribbon rv rv-bot"></span>
+      <span class="ribbon rh rh-l"><span class="tap">Tap to open</span></span>
+      <span class="ribbon rh rh-r"></span>
+      <span class="giftcard"><span class="giftcard-body"><small>For</small> <span data-bind="couple"></span></span></span>
+      <svg class="bow" viewBox="0 0 240 170" aria-hidden="true">
+        <defs>
+          <linearGradient id="satin" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#fffaf0"/><stop offset=".55" stop-color="#efe4cd"/><stop offset="1" stop-color="#cdbd9a"/>
+          </linearGradient>
+          <linearGradient id="satin-d" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0" stop-color="#e2d3b4"/><stop offset="1" stop-color="#b3a07a"/>
+          </linearGradient>
+        </defs>
+        <path d="M112 92C98 112 84 136 66 162l18-4 8 12c12-28 22-52 30-74z" fill="url(#satin-d)"/>
+        <path d="M128 92c14 20 28 44 46 70l-18-4-8 12c-12-28-22-52-30-74z" fill="url(#satin-d)"/>
+        <path d="M120 84C92 30 22 22 20 64c-2 38 64 44 100 20z" fill="url(#satin)"/>
+        <path d="M120 84C96 58 52 52 46 70c6 16 46 22 74 14z" fill="url(#satin-d)" opacity=".55"/>
+        <path d="M120 84c28-54 98-62 100-20 2 38-64 44-100 20z" fill="url(#satin)"/>
+        <path d="M120 84c24-26 68-32 74-14-6 16-46 22-74 14z" fill="url(#satin-d)" opacity=".55"/>
+        <path d="M38 52c20-18 52-14 72 14" stroke="#fff" stroke-opacity=".7" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <path d="M202 52c-20-18-52-14-72 14" stroke="#fff" stroke-opacity=".5" stroke-width="3" fill="none" stroke-linecap="round"/>
+        <rect x="104" y="68" width="32" height="34" rx="12" fill="url(#satin)" stroke="#8f6f35" stroke-opacity=".25"/>
+        <path d="M110 77q10 8 20 0" stroke="#8f6f35" stroke-opacity=".3" stroke-width="2" fill="none"/>
+      </svg>
+    </button>
+  </section>
+
+  <!-- ── 3. HUB: the save-the-date intro, then Noki's snow park ── -->
+  <section id="hub" class="screen">
+    <div class="intro">
+      <header class="hero">
+        <p class="eyebrow rise" style="--i:0">For <span data-bind="couple"></span> · Christmas 2026</p>
+        <h1 class="title rise" style="--i:1"><span class="script">Save</span> the Date</h1>
+        <p class="lede rise" style="--i:2">One night this January, just the two of you. <span data-bind="pup"></span> is staying in with me.</p>
+        <p class="date-pill rise" style="--i:3" id="date-pill"></p>
+      </header>
+      <div class="intro-pup rise" style="--i:4" aria-hidden="true"></div>
+      <button type="button" class="btn btn-gold btn-big rise" style="--i:5" id="to-town">Ready? Awoo woo! <span aria-hidden="true">→</span></button>
+      <button type="button" class="link-btn intro-restart rise" style="--i:6" data-open="restart">↺ Start over</button>
+    </div>
+
+    <div class="townview">
+      <h2 class="town-title"><span data-bind="pup"></span>'s <em>Snow Park</em></h2>
+      <p class="section-label" id="guide" aria-live="polite"></p>
+      <div class="town" id="town"></div>
+      <div class="list" id="list" aria-label="Your presents"></div>
+      <footer class="foot">
+        <button type="button" class="link-btn" data-open="restart">↺ Start over</button>
+        <p>with love, <span data-bind="from"></span></p>
+      </footer>
+    </div>
+  </section>
+
+  <!-- The snow wipe between the intro and the park -->
+  <div class="snowwipe" id="snowwipe" aria-hidden="true" hidden>
+    <svg class="sw-edge sw-top" viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 90V48C90 10 170 10 260 40S430 70 520 36 700 8 800 34 980 64 1080 30 1170 20 1200 30V90Z" fill="#f3f6f2"/></svg>
+    <div class="sw-body"><span class="sw-text">Awoo!</span><div class="sw-noki noki-svg"></div></div>
+    <svg class="sw-edge sw-bottom" viewBox="0 0 1200 90" preserveAspectRatio="none"><path d="M0 90V48C90 10 170 10 260 40S430 70 520 36 700 8 800 34 980 64 1080 30 1170 20 1200 30V90Z" fill="#dfe8e2"/></svg>
+  </div>
+
+  <!-- Sticky RSVP bar -->
+  <div class="bar" id="bar">
+    <p class="bar-text" id="bar-text"></p>
+    <button type="button" class="btn btn-gold" id="bar-btn">Lock it in</button>
+  </div>
+
+  <!-- One sheet, many panels (rendered by app.js) -->
+  <dialog class="sheet" id="sheet" aria-labelledby="sheet-title">
+    <div class="sheet-head">
+      <button type="button" class="back" data-close>← Back to town</button>
+      <span class="sheet-kicker" id="sheet-kicker"></span>
+    </div>
+    <div class="sheet-body" id="sheet-body"></div>
+  </dialog>
+
+  <!-- The last present: the town goes dark, then this opens -->
+  <section class="stage" id="stage" role="dialog" aria-modal="true" aria-labelledby="stage-title" hidden>
+    <div class="stage-rays" aria-hidden="true"></div>
+    <p class="stage-kicker">One more thing…</p>
+    <h2 class="stage-title" id="stage-title">For after <em>dinner</em></h2>
+    <div class="stage-center">
+      <button type="button" class="mini" id="big-gift" aria-label="Open the last present"></button>
+      <div class="stage-noki noki-svg" id="stage-noki" aria-hidden="true"></div>
+      <div class="gcard-wrap">
+        <div class="gcard" id="gcard">
+          <div class="gcard-face gcard-back" aria-hidden="true"><span>R</span></div>
+          <div class="gcard-face gcard-front">
+            <div class="gc-top"><span class="gc-kicker">Gift card</span><span class="gc-chip"></span></div>
+            <p class="gc-title" id="gc-title"></p>
+            <p class="gc-for" id="gc-for"></p>
+            <div class="gc-bottom"><span id="gc-num"></span><span class="gc-amt" id="gc-amt"></span></div>
+            <p class="gc-names" id="gc-names"></p>
+          </div>
+        </div>
+        <span class="gstamp gstamp-1"></span>
+        <span class="gstamp gstamp-2"></span>
+      </div>
+    </div>
+    <p class="mini-hint stage-hint">Tap to open</p>
+    <button type="button" class="btn btn-gold stage-done" id="stage-done">Back to town</button>
+  </section>
+  <div class="iris" id="iris" aria-hidden="true" hidden></div>
+
+  <!-- Music -->
+  <audio id="music" preload="metadata"></audio>
+  <div class="music" id="music-ui" hidden>
+    <button type="button" class="music-btn" id="music-btn" aria-pressed="false" aria-label="Play music">
+      <span class="eq" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+      <span class="music-title" aria-live="polite"></span>
+    </button>
+    <button type="button" class="music-skip" id="music-skip" aria-label="Next song">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 6l9 6-9 6zM16 6h3v12h-3z" fill="currentColor"/></svg>
+    </button>
+  </div>
+
+  <canvas id="confetti" aria-hidden="true"></canvas>
+
+  <script src="assets/js/config.js"></script>
+  <script src="assets/js/town.js"></script>
+  <script src="assets/js/app.js"></script>
+</body>
+</html>
