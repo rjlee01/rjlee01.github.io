@@ -63,6 +63,8 @@ button { font: inherit; color: inherit; }
 
 #snow, #confetti { position: fixed; inset: 0; pointer-events: none; }
 #snow { z-index: 0; }
+/* In the park, snow falls in front of the town (taps pass through), with a faint edge so it reads on white snow. */
+body.hub-ready #snow { z-index: 5; filter: drop-shadow(0 0 1.2px rgba(19,39,29,.45)); }
 #confetti { z-index: 60; }
 
 .screen { display: none; position: relative; z-index: 1; }
@@ -673,6 +675,15 @@ body.hub-ready .bar { opacity: 1; pointer-events: auto; transform: translate(-50
 }
 .opt-custom input:focus { box-shadow: 0 0 0 3px rgba(200,164,93,.3); }
 .opt-custom input.kbbq { animation: shake .4s; }
+.opt-suggest { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 0 18px 18px; }
+.opt-suggest-label { width: 100%; font: 600 11px var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-deep); }
+.suggest {
+  padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--paper-2); color: var(--ink); font: 500 14px var(--sans); cursor: pointer;
+  transition: background .2s, border-color .2s, transform .2s;
+}
+.suggest:hover { transform: translateY(-1px); border-color: var(--gold); }
+.suggest.is-on { background: var(--pine-700); border-color: var(--pine-700); color: var(--gold-soft); }
 .opt-custom-hint { display: block; min-height: 1.4em; margin-top: 8px; font: italic 400 15px var(--serif); color: var(--gold-deep); }
 .opt-custom-hint.pop { animation: checkPop .4s cubic-bezier(.3,1.8,.5,1); transform-origin: left center; }
 .opt-link {

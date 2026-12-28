@@ -368,7 +368,9 @@
           <span class="opt-radio">${ICON.check}</span>
         </button>
         ${o.custom
-          ? (on ? `<label class="opt-custom"><span class="sr-only">Which spot?</span><input type="text" data-custom="${field}" value="${esc(state.custom?.[field] || "")}" placeholder="${esc(o.placeholder || "Where?")}" maxlength="60" enterkeyhint="done"><span class="opt-custom-hint" aria-live="polite">${KBBQ_LINES[state.kbbq - 1] || ""}</span></label>` : "")
+          ? (on ? `<label class="opt-custom"><span class="sr-only">Which spot?</span><input type="text" data-custom="${field}" value="${esc(state.custom?.[field] || "")}" placeholder="${esc(o.placeholder || "Where?")}" maxlength="60" enterkeyhint="done"><span class="opt-custom-hint" aria-live="polite">${KBBQ_LINES[state.kbbq - 1] || ""}</span></label>
+              ${o.suggest ? `<div class="opt-suggest"><span class="opt-suggest-label">✨ Recommended for you</span>${o.suggest.map((x) =>
+                `<button type="button" class="suggest" data-suggest="${field}" data-val="${esc(x)}">${esc(x)}</button>`).join("")}</div>` : ""}` : "")
           : o.url || o.area ? `<a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>` : ""}
       </div>`;
   }).join("")}</div>`;
@@ -602,6 +604,19 @@
           }
         }
       }
+      return;
+    }
+    const sug = e.target.closest("[data-suggest]");
+    if (sug) { // a "recommended" pick: fill it in, then back to the park like any other choice
+      const f = sug.dataset.suggest, input = body.querySelector(`[data-custom="${f}"]`);
+      state.custom = { ...state.custom, [f]: sug.dataset.val };
+      state.kbbq = KBBQ_LINES.length; state.sealed = false; save();
+      if (input) input.value = sug.dataset.val;
+      body.querySelectorAll(".suggest").forEach((b) => b.classList.toggle("is-on", b === sug));
+      fx.burst(...centerOf(sug), 36);
+      renderBar(); renderList();
+      clearTimeout(openPanel.back);
+      openPanel.back = setTimeout(() => { if (sheet.open) sheet.close(); }, reduced ? 300 : 900);
       return;
     }
     const units = e.target.closest("[data-units]");
