@@ -357,11 +357,11 @@
       <div class="opt ${on ? "is-on" : ""}">
         <button type="button" class="opt-main" data-pick="${field}" data-id="${o.id}" aria-pressed="${on}">
           ${o.img ? `<img class="opt-img" src="${esc(o.img)}" alt="Inside ${esc(o.name)}" loading="lazy">`
-                  : `<span class="opt-art">${ART[o.art] || ""}</span>`}
-          <span class="opt-body">
+                  : o.art ? `<span class="opt-art">${ART[o.art] || ""}</span>` : ""}
+          <span class="opt-body ${o.img || o.art ? "" : "is-plain"}">
             <span class="opt-meta">${esc(o.cuisine)}</span>
             <span class="opt-name">${esc(o.name)}</span>
-            <span class="opt-loc">${PIN}${esc(o.area)}</span>
+            ${o.area ? `<span class="opt-loc">${PIN}${esc(o.area)}</span>` : ""}
             <span class="opt-blurb">${esc(o.blurb)}</span>
             ${o.try ? `<span class="opt-try"><b>Try</b>${esc(o.try)}</span>` : ""}
           </span>
@@ -369,7 +369,7 @@
         </button>
         ${o.custom
           ? (on ? `<label class="opt-custom"><span class="sr-only">Which spot?</span><input type="text" data-custom="${field}" value="${esc(state.custom?.[field] || "")}" placeholder="${esc(o.placeholder || "Where?")}" maxlength="60" enterkeyhint="done"><span class="opt-custom-hint" aria-live="polite">${KBBQ_LINES[state.kbbq - 1] || ""}</span></label>` : "")
-          : `<a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>`}
+          : o.url || o.area ? `<a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>` : ""}
       </div>`;
   }).join("")}</div>`;
 

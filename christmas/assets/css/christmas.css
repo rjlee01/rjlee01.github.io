@@ -648,6 +648,7 @@ body.hub-ready .bar { opacity: 1; pointer-events: auto; transform: translate(-50
 }
 .opt-art svg { width: 54px; height: 54px; }
 .opt-body { display: grid; gap: 3px; padding: 14px 18px 8px; }
+.opt-body.is-plain { padding: 18px 60px 8px 18px; } /* no photo: keep the text clear of the check circle */
 .opt-meta { font: 600 11px/1.4 var(--sans); letter-spacing: .14em; text-transform: uppercase; color: var(--gold-deep); }
 .opt-name { font: 400 24px/1.15 var(--serif); }
 .opt-loc { display: inline-flex; align-items: center; gap: 5px; font-size: 13.5px; color: var(--ink-2); }
