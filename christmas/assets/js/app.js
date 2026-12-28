@@ -313,7 +313,7 @@
     $("#bar-text").innerHTML = waiting ? "All picked. <b>One more present</b> is waiting…"
       : parts.length ? parts.map((p) => `<b>${esc(p)}</b>`).join(" · ") + (left ? ` · ${left} to go` : "")
       : "Make your picks, then lock it in.";
-    $("#bar-btn").textContent = waiting ? "Find it →" : "Summary →";
+    $("#bar-btn").textContent = waiting ? "Find it →" : "All done →";
   }
   const renderPill = () => ($("#date-pill").textContent = fill(G.datePill));
   // The next unfinished spot, in order (skipping `except`, the panel you're in).
@@ -326,7 +326,7 @@
     $("#guide").innerHTML = !started ? `Seven presents are hidden around the park. Tap one and ${esc(G.pup)} will walk you there.`
       : n === "after" ? `One more present… walk ${esc(G.pup)} off to the <b>right</b> →`
       : n ? `Next up: walk ${esc(G.pup)} to <b>${esc(place(n).title)}</b>`
-      : "That's everything! Open the summary below.";
+      : "That's everything! Tap <b>All done</b> below.";
   }
   const refresh = () => { renderList(); renderBar(); renderPill(); renderGuide(); town.update(); };
 
@@ -514,7 +514,7 @@
         <button type="button" class="btn btn-gold" data-act="share">Share with ${esc(G.from)}</button>
         <button type="button" class="btn btn-ghost" data-act="copy">Copy it instead</button>`;
       return `
-        <h2 id="sheet-title">Your <em>summary</em></h2>
+        <h2 id="sheet-title">All <em>done</em></h2>
         <p class="sub">${ready ? `Here's the plan. Share it with ${esc(G.from)} (or copy and text it) and you're done.` : "Almost there. Pick a night and a table to finish your plan."}</p>
         <div class="ticket ${state.sealed ? "is-sealed" : ""}" id="ticket">
           <div class="ticket-main">
@@ -554,7 +554,7 @@
   function openPanel(key) {
     current = key;
     if (place(key) && !(key in pick)) { state.seen[key] = true; save(); }
-    $("#sheet-kicker").textContent = place(key)?.kicker || (key === "restart" ? "Start over" : "Summary");
+    $("#sheet-kicker").textContent = place(key)?.kicker || (key === "restart" ? "Start over" : "All done");
     body.classList.add("is-fresh"); // entrance animations only on a fresh open, not on re-renders
     body.innerHTML = PANELS[key]();
     body.scrollTop = 0;
