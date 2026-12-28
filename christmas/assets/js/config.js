@@ -14,45 +14,49 @@ window.GIFT = {
   passwordHash: "40e2aa4cf6ed06f8b2e701e579c2cc184cb0531a57be820bed6aa4485a2a4af7",
   hint: "Ho-ho-hint: what are you not this Christmas?",
 
-  // Where their RSVP goes. Leave phone empty to hide the "Text" button.
-  contact: {
-    phone: "",                // TODO: e.g. "+16175551234"
-    email: "raynerjlee@gmail.com",
-  },
-
+  // Weather: an early estimate (Open-Meteo, Dec 28). The page also fetches a live forecast when opened.
   nights: [
-    { id: "fri", date: "2027-01-08" },
-    { id: "sat", date: "2027-01-09" },
+    { id: "fri", date: "2027-01-08", weather: { code: 1, hi: 40, lo: 29, pop: 24 } },
+    { id: "sat", date: "2027-01-09", weather: { code: 53, hi: 42, lo: 33, pop: 35 } },
   ],
+  weatherAsOf: "Dec 28",
+  weatherAt: { lat: 42.3601, lon: -71.0589, place: "Boston" },
   datePill: "Ready for a {pup}-less night?",   // the pill under "Save the Date"
   nightNote: "Either works on my end. I'll be at your door before you leave.",
 
-  // `url` is optional: without it, "Look it up" opens a Google Maps search for the name.
+  // Each option: where it is, what it is, one thing to try, and a photo. `url` is optional
+  // (without it, "Look it up" opens a Google Maps search). `custom: true` = they type their own spot.
   restaurants: [
     {
       id: "prima",
       name: "Prima",
-      area: "Charlestown",
+      area: "Charlestown · City Square",
       cuisine: "Italian steakhouse",
-      blurb: "Big steaks, warm bread and cheese, and a chicken parm the size of your face, right on City Square. Close to the museum, too.",
-      url: "",
-    },
-    // TODO: placeholders until Rayner sends his other picks.
-    {
-      id: "r1",
-      name: "Contessa",
-      area: "Back Bay",
-      cuisine: "Italian · rooftop",
-      blurb: "Glass-roofed dining room over the Public Garden. Candlelight, handmade pasta, city lights.",
-      url: "",
+      blurb: "Big steaks, warm bread and cheese, and a dining room that glows. Close to the museum, too.",
+      try: "The chicken parm, famously big as your face",
+      img: "assets/img/places/prima.jpg",
+      url: "https://www.primaboston.com/",
     },
     {
-      id: "r2",
-      name: "Toro",
-      area: "South End",
-      cuisine: "Spanish tapas",
-      blurb: "Loud, warm, and made for sharing: grilled corn, paella, too many small plates.",
-      url: "",
+      id: "oleana",
+      name: "Oleana",
+      area: "Cambridge · Inman Square",
+      cuisine: "Eastern Mediterranean",
+      blurb: "Ana Sortun's spice-packed small plates, made for sharing.",
+      try: "Spinach falafel, then the famous baked Alaska",
+      img: "assets/img/places/oleana.jpg",
+      url: "https://www.oleanarestaurant.com/",
+    },
+    {
+      id: "custom",
+      name: "Your pick",
+      area: "Anywhere you like",
+      cuisine: "Wild card",
+      blurb: "Not feeling these? Pick any spot you want. KBBQ, maybe?",
+      try: "Whatever you're craving",
+      custom: true,
+      placeholder: "Where? (e.g. a KBBQ spot)",
+      art: "grill",
     },
   ],
   restaurantNote: "Pick your spot and I'll handle the reservation.",
@@ -61,7 +65,7 @@ window.GIFT = {
   giftCard: {
     title: "Dinner's on me",
     amount: "",               // TODO (optional): e.g. "$150". Leave empty to hide it.
-    stamps: ["No takebacks", "U gotta use it up"],
+    stamps: ["$$$"],
   },
 
   // Background music: plays in this order, then starts over from the top.
@@ -88,53 +92,91 @@ window.GIFT = {
   activityNote: "Tickets are on me. Check the hours before you go.",
 
   // The gap between the museum (exhibits close at 5) and dinner.
-  // TODO: these are my suggestions; swap freely. Check hours/bookings for your night.
   golden: [
     {
-      id: "g1",
+      id: "axes",
+      name: "Axe throwing",
+      area: "Somerville · Union Square",
+      cuisine: "Urban Axes",
+      blurb: "A coach gets you throwing in minutes, then it's bullseyes and bragging rights.",
+      try: "Loser picks the first round at dinner",
+      img: "assets/img/places/axes.jpg",
+      url: "https://urbanaxesboston.com/",
+    },
+    {
+      id: "skate",
       name: "Skating at Frog Pond",
       area: "Boston Common",
       cuisine: "Ice skating",
       blurb: "Lace up under the lights on the Common, then walk to dinner with cold cheeks.",
+      try: "Hot chocolate rinkside",
+      img: "assets/img/places/frogpond.jpg",
       url: "https://www.bostonfrogpond.com/",
     },
     {
-      id: "g2",
-      name: "Hecate",
-      area: "Back Bay",
-      cuisine: "Speakeasy",
-      blurb: "A candlelit cocktail bar behind an unmarked door in an alley. Walk-in only, and it opens at 5.",
-      url: "",
-    },
-    {
-      id: "g3",
-      name: "Igloo at Lookout Rooftop",
-      area: "Seaport",
-      cuisine: "Rooftop igloo",
-      blurb: "Your own heated igloo on a hotel rooftop, with hot drinks and the harbor below.",
-      url: "",
+      id: "fade",
+      name: "Fade",
+      area: "Home",
+      cuisine: "Skip it",
+      blurb: "Head home after the museum. Nap, change, recharge, then go to dinner.",
+      try: "A power nap",
+      art: "moon",
     },
   ],
-  goldenNote: "The museum's exhibits close at 5. Pick something for before dinner.",
+  goldenNote: "The museum's exhibits close at 5. Here's what to do before dinner (or don't).",
+
+  // After dinner: one more round.
+  bars: [
+    {
+      id: "wusong",
+      name: "Wusong Road",
+      area: "Cambridge · Harvard Square",
+      cuisine: "Tiki bar",
+      blurb: "Kitschy, cozy tiki paradise: “the land of rangoons and rum.”",
+      try: "The Mai Tai (and crab rangoons)",
+      img: "assets/img/places/wusong.jpg",
+      url: "https://www.wusongroad.com/",
+    },
+    {
+      id: "darling",
+      name: "Darling",
+      area: "Cambridge · Central Square",
+      cuisine: "Cocktail bar",
+      blurb: "A small, moody room with a Hong Kong-inspired menu that keeps changing.",
+      try: "Whatever's newest on the list",
+      img: "assets/img/places/darling.jpg",
+      url: "https://www.darlingcambridge.com/",
+    },
+    {
+      id: "satellite",
+      name: "Remnant Satellite",
+      area: "Cambridge · East Cambridge",
+      cuisine: "Beer on tap",
+      blurb: "Remnant Brewing's warm wood taproom, pouring their own beer.",
+      try: "A flight of whatever Remnant's brewing",
+      img: "assets/img/places/satellite.jpg",
+      url: "https://www.remnantsomerville.com/satellite",
+    },
+  ],
 
   // The puppy's night in
   pupPhoto: "",               // optional: e.g. "assets/img/pup.jpg" (shows a polaroid instead of the drawing)
+  pupIntro: "You two have fun. {pup} and I have plans of our own.",
   pupPlan: [
-    { title: "Hand-off", text: "You head out the door. No guilt allowed." },
-    { title: "A long walk", text: "Around the block, at whatever speed they set." },
-    { title: "Dinner, on time", text: "Exactly the way you do it. I'll follow the rules." },
-    { title: "Couch + a Christmas movie", text: "Zoomies first, then cuddles." },
-    { title: "Photo updates", text: "As many or as few as you want. Your call." },
+    { title: "Hand-off", text: "Say “be right back” to {pup}." },
+    { title: "A long walk", text: "Around Avalon and avoiding homeless people." },
+    { title: "Best dinner", text: "I'll take pictures of it." },
+    { title: "Couch + movie time", text: "Get cozy." },
+    { title: "Photo updates", text: "Every 15 minutes. Every detail about his night." },
   ],
-  pupNeeds: ["Food + portions", "Walk routine", "House rules", "Favorite toy", "Vet's number"],
 
   letter: {
-    hello: "Merry Christmas, you two",
+    hello: "Merry Belated Christmas… I guess?",
     body: [
-      "You give {pup} the best life, and you deserve a night that's only about the two of you.",
-      "So here's my gift: one evening this January. A surprise afternoon, a table somewhere lovely, and zero worrying about who's home with {pup}.",
-      "Pick your night, pick your spot, and leave the rest to me.",
+      "I think you both deserve a night for just you two. Lol. So have fun!",
+      "The gift is one evening without thinking about {pup} or picking up his shit.",
+      "OK BYE.",
     ],
-    signoff: "With love,",
+    signoff: "",              // optional line above the signature, e.g. "With love,"
   },
 };

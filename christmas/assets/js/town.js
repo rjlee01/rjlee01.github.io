@@ -18,55 +18,57 @@ window.createTown = (opts) => {
   const LAYOUTS = {
     wide: {
       name: "wide", W: 1700, H: 900, horizon: 220, ns: 0.95, ls: 0.9, speed: 440,
-      start: { x: 800, y: 600 },
+      start: { x: 760, y: 600 },
       places: {
-        night: { x: 330, y: 430, s: 0.8 },
-        afternoon: { x: 760, y: 430, s: 0.8 },
-        golden: { x: 1200, y: 430, s: 0.8, door: 120 },
-        table: { x: 1220, y: 760, s: 0.8 },
-        note: { x: 840, y: 750, s: 0.9, door: -56 },
-        pup: { x: 380, y: 760, s: 0.8, door: -30 },
-        after: { x: 1555, y: 640, s: 0.8 },
+        night: { x: 300, y: 430, s: 0.8 },
+        afternoon: { x: 700, y: 430, s: 0.8 },
+        golden: { x: 1110, y: 430, s: 0.8, door: 120 },
+        note: { x: 1500, y: 430, s: 0.9, door: -56 },
+        table: { x: 1180, y: 760, s: 0.8 },
+        nightcap: { x: 830, y: 760, s: 0.8 },
+        pup: { x: 330, y: 760, s: 0.8, door: -30 },
+        after: { x: 1560, y: 780, s: 0.8 },
       },
-      trail: ["night", "afternoon", "golden", "table", "note", "pup"],
+      trail: ["night", "afternoon", "golden", "note", "table", "nightcap", "pup"],
       branch: ["table", "after", "exit"],
       decor: [
-        { t: "tree", x: 640, y: 750, s: 0.8 },
-        { t: "snowman", x: 1000, y: 780, s: 0.8 },
-        { t: "lamp", x: 545, y: 420, s: 0.85 },
-        { t: "lamp", x: 980, y: 420, s: 0.85 },
-        { t: "lamp", x: 120, y: 640, s: 0.85 },
+        { t: "tree", x: 600, y: 750, s: 0.75 },
+        { t: "snowman", x: 1000, y: 780, s: 0.75 },
+        { t: "lamp", x: 480, y: 420, s: 0.85 },
+        { t: "lamp", x: 890, y: 420, s: 0.85 },
+        { t: "lamp", x: 110, y: 640, s: 0.85 },
       ],
     },
     tall: {
-      name: "tall", W: 800, H: 1500, horizon: 130, ns: 1.05, ls: 1.4, speed: 500,
-      start: { x: 400, y: 640 },
+      name: "tall", W: 800, H: 1520, horizon: 130, ns: 1.05, ls: 1.4, speed: 500,
+      start: { x: 400, y: 600 },
       places: {
         night: { x: 220, y: 420, s: 0.68 },
         afternoon: { x: 580, y: 420, s: 0.68 },
         golden: { x: 560, y: 760, s: 0.68, door: 120 },
         table: { x: 210, y: 760, s: 0.68 },
-        pup: { x: 230, y: 1090, s: 0.68, door: -30 },
-        note: { x: 530, y: 1090, s: 0.85, door: -56 },
-        after: { x: 620, y: 1380, s: 0.8 },
+        nightcap: { x: 220, y: 1090, s: 0.68 },
+        note: { x: 600, y: 1090, s: 0.85, door: -56 },
+        pup: { x: 230, y: 1400, s: 0.68, door: -30 },
+        after: { x: 620, y: 1400, s: 0.8 },
       },
-      trail: ["night", "afternoon", "golden", "table", "pup", "note"],
+      trail: ["night", "afternoon", "golden", "table", "nightcap", "note", "pup"],
       branch: ["note", "after", "exit"],
       decor: [
-        { t: "tree", x: 700, y: 1090, s: 0.65 },
+        { t: "tree", x: 450, y: 1400, s: 0.55 },
         { t: "lamp", x: 395, y: 410, s: 0.7 },
-        { t: "snowman", x: 230, y: 1380, s: 0.7 },
+        { t: "snowman", x: 745, y: 1100, s: 0.55 },
       ],
     },
   };
 
   // Where each building's present floats (in the building's own coordinates).
-  const GIFT_AT = { night: [0, -410], afternoon: [0, -330], golden: [85, -232], table: [0, -262], pup: [-60, -262], note: [0, -176], after: [-14, -186] };
-  const GIFT_COLORS = { night: [C.cream, C.gold], golden: [C.gold, C.pine], table: [C.pine, C.goldS], pup: [C.cream, C.pine], note: [C.gold, C.cream], after: [C.goldS, C.pine] };
+  const GIFT_AT = { night: [0, -410], afternoon: [0, -330], golden: [85, -232], table: [0, -262], pup: [-60, -262], note: [0, -176], nightcap: [0, -246], after: [-14, -186] };
+  const GIFT_COLORS = { night: [C.cream, C.gold], golden: [C.gold, C.pine], table: [C.pine, C.goldS], pup: [C.cream, C.pine], note: [C.gold, C.cream], nightcap: [C.pineD, C.goldS], after: [C.goldS, C.pine] };
   // Generous click areas (building coordinates) so nothing is fiddly to hit.
   const HIT = {
     night: [-95, -440, 190, 450], afternoon: [-175, -300, 350, 310], golden: [-210, -250, 400, 260],
-    table: [-165, -290, 330, 300], pup: [-175, -290, 375, 300], note: [-60, -230, 140, 240], after: [-90, -230, 200, 240],
+    table: [-165, -290, 330, 300], pup: [-175, -290, 375, 300], note: [-60, -230, 140, 240], nightcap: [-145, -290, 290, 300], after: [-90, -230, 200, 240],
   };
 
   /* ── Buildings (drawn around x=0, standing on y=0) ─────── */
@@ -172,6 +174,19 @@ window.createTown = (opts) => {
       <text x="106" y="-70" dy=".35em" class="t-xs">NOKI</text>
       <path d="M160 0h34l-6-14h-22z" fill="${C.gold}" ${ink}/>`,
 
+    nightcap: () => `
+      <rect x="-130" y="-196" width="260" height="196" fill="#2d2a3e" ${ink}/>
+      <path d="M-130 -60h260" stroke="#24212f" stroke-width="3"/>
+      <rect x="-140" y="-210" width="280" height="20" rx="10" fill="${C.cream}" ${ink}/>
+      <rect x="-82" y="-182" width="164" height="46" rx="23" fill="#16131f" stroke="${C.gold}" stroke-width="3"/>
+      <text x="-12" y="-159" dy=".35em" class="t-neon">NIGHTCAP</text>
+      <g class="neon-glass"><path d="M52 -172h22l-11 13zM63 -159v10M57 -149h12" fill="none" stroke="#f3b6c8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></g>
+      <circle cx="-80" cy="-96" r="27" class="win" ${ink}/><path d="M-80 -123v54M-107 -96h54" stroke="${INK}" stroke-width="2.5"/>
+      <circle cx="80" cy="-96" r="27" class="win" ${ink}/><path d="M80 -123v54M53 -96h54" stroke="${INK}" stroke-width="2.5"/>
+      <path d="M-26 0v-70a26 26 0 0 1 52 0V0z" fill="${C.wood}" ${ink}/>
+      <path d="M-8 -112a10 10 0 1 0 12 12a8 8 0 1 1-12-12z" fill="${C.goldS}" ${ink}/>
+      <circle cx="16" cy="-36" r="3" fill="${C.goldS}"/>`,
+
     note: () => `
       <rect x="-6" y="-76" width="12" height="76" fill="${C.wood}" ${ink}/>
       <path d="M-40 -70V-114a40 26 0 0 1 80 0V-70Z" fill="${C.pine}" ${ink}/>
@@ -239,7 +254,9 @@ window.createTown = (opts) => {
     table: `<path d="M-22 -62h18l-1 14a8 8 0 0 1-16 0zM4 -62h18l-1 14a8 8 0 0 1-16 0z" fill="#fff3c4" ${ink}/>
       <path d="M-13 -40v22M-19 -18h12M13 -40v22M7 -18h12" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
       <path d="M-20 -56h14M6 -56h14" stroke="#b5485a" stroke-width="5" opacity=".75"/>`,
-    golden: `<path d="M-24 -62h48L0 -34z" fill="${C.goldS}" ${ink}/>
+    golden: `<g transform="rotate(-28 0 -38)"><rect x="-4" y="-68" width="9" height="56" rx="4" fill="${C.wood}" ${ink}/>
+      <path d="M-4 -66h-20q-8 12 0 26h20z" fill="#c9d3d6" ${ink}/></g>`,
+    nightcap: `<path d="M-24 -62h48L0 -34z" fill="${C.goldS}" ${ink}/>
       <path d="M0 -34v18M-12 -16h24" stroke="${INK}" stroke-width="3.5" stroke-linecap="round"/>
       <circle cx="12" cy="-64" r="6" fill="#b5485a" ${ink}/>`,
     pup: `<g stroke="${INK}" stroke-width="7"><circle cx="-18" cy="-44" r="8"/><circle cx="-18" cy="-28" r="8"/><circle cx="18" cy="-44" r="8"/><circle cx="18" cy="-28" r="8"/><rect x="-18" y="-42" width="36" height="12"/></g>
@@ -528,10 +545,11 @@ window.createTown = (opts) => {
   const ARRIVE = {
     night: "A date? For you two?!",
     afternoon: "What's in the giant one?!",
-    golden: "Golden hour!",
+    golden: "Axes? Ice? A nap?",
     table: "Something smells good…",
     pup: "That's my place!",
     note: "Mail for you!",
+    nightcap: "One more round?",
   };
 
   function go(key) {

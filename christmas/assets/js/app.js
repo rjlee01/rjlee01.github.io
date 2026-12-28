@@ -15,7 +15,7 @@
     set(v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch { /* private mode: fine */ } },
   };
   const DEFAULTS = () => ({
-    unlocked: false, opened: false, night: null, afternoon: null, golden: null, table: null,
+    unlocked: false, opened: false, night: null, afternoon: null, golden: null, table: null, nightcap: null, custom: {}, units: "F", kbbq: 0,
     seen: {}, unwrapped: {}, letterOpen: false, giftcard: false, announced: false, sealed: false, muted: false,
   });
   const state = Object.assign(DEFAULTS(), store.get());
@@ -26,8 +26,17 @@
     table: () => G.restaurants.find((r) => r.id === state.table),
     afternoon: () => (state.afternoon === G.activity.id ? G.activity : undefined),
     golden: () => G.golden.find((g) => g.id === state.golden),
+    nightcap: () => G.bars.find((b) => b.id === state.nightcap),
   };
-  const allPicked = () => ["night", "afternoon", "golden", "table"].every((k) => pick[k]());
+  const CHOICES = ["night", "afternoon", "golden", "table", "nightcap"];
+  const allPicked = () => CHOICES.every((k) => pick[k]());
+  const LISTS = { table: () => G.restaurants, golden: () => G.golden, nightcap: () => G.bars };
+  // What to call a pick: the option's name, or what they typed for a "your pick" option.
+  const label = (field) => {
+    const o = pick[field]?.();
+    if (!o) return undefined;
+    return o.custom ? (state.custom?.[field]?.trim() || o.name) : o.name;
+  };
 
   /* ── Dates ──────────────────────────────────────────────── */
   const toDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(y, m - 1, d); };
@@ -257,15 +266,17 @@
     { key: "afternoon", no: "02", title: "The Afternoon", kicker: "No. 2 · The afternoon",
       status: () => pick.afternoon()?.name ?? "A surprise" },
     { key: "golden", no: "03", title: "The Golden Hour", kicker: "No. 3 · Five o'clock",
-      status: () => pick.golden()?.name ?? "Before dinner" },
+      status: () => label("golden") ?? "Before dinner" },
     { key: "table", no: "04", title: "The Table", kicker: "No. 4 · Dinner",
-      status: () => pick.table()?.name ?? "Choose your spot" },
-    { key: "pup", no: "05", title: `${G.pup}'s Place`, kicker: `No. 5 · ${G.pup}'s night in`,
-      status: () => `${G.pup} stays with ${G.from}` },
+      status: () => label("table") ?? "Choose your spot" },
+    { key: "nightcap", no: "05", title: "The Nightcap", kicker: "No. 5 · After dinner",
+      status: () => label("nightcap") ?? "One more round" },
     { key: "note", no: "06", title: "A Note", kicker: "No. 6 · A note",
       status: () => (state.letterOpen ? "Read" : "Still sealed") },
-    { key: "after", no: "07", title: "One More Thing", kicker: "",
-      status: () => (state.giftcard ? "No takebacks" : "Waiting for you") },
+    { key: "pup", no: "07", title: `${G.pup}'s Place`, kicker: `No. 7 · ${G.pup}'s night in`,
+      status: () => `${G.pup} stays with ${G.from}` },
+    { key: "after", no: "08", title: "One More Thing", kicker: "",
+      status: () => (state.giftcard ? "Dinner's covered" : "Waiting for you") },
   ];
   const isDone = (key) => (key in pick ? !!pick[key]() : key === "note" ? !!state.letterOpen : !!state.seen[key]);
   const townStatus = (key) => {
@@ -296,13 +307,13 @@
     }).join("");
   }
   function renderBar() {
-    const parts = [pick.night() && fmtShort(pick.night().date), pick.afternoon()?.name, pick.golden()?.name, pick.table()?.name].filter(Boolean);
-    const left = ["night", "afternoon", "golden", "table"].filter((k) => !pick[k]()).length;
+    const parts = [pick.night() && fmtShort(pick.night().date), pick.afternoon()?.name, label("golden"), label("table"), label("nightcap")].filter(Boolean);
+    const left = CHOICES.filter((k) => !pick[k]()).length;
     const waiting = allPicked() && !state.giftcard;
     $("#bar-text").innerHTML = waiting ? "All picked. <b>One more present</b> is waiting…"
       : parts.length ? parts.map((p) => `<b>${esc(p)}</b>`).join(" · ") + (left ? ` · ${left} to go` : "")
       : "Make your picks, then lock it in.";
-    $("#bar-btn").textContent = waiting ? "Find it →" : state.sealed ? "Your ticket" : "Lock it in";
+    $("#bar-btn").textContent = waiting ? "Find it →" : "Summary →";
   }
   const renderPill = () => ($("#date-pill").textContent = fill(G.datePill));
   // The next unfinished spot, in order (skipping `except`, the panel you're in).
@@ -312,10 +323,10 @@
   }
   function renderGuide() {
     const n = nextUp(), started = Object.keys(state.unwrapped).length > 0;
-    $("#guide").innerHTML = !started ? `Six presents are hidden around the park. Tap one and ${esc(G.pup)} will walk you there.`
+    $("#guide").innerHTML = !started ? `Seven presents are hidden around the park. Tap one and ${esc(G.pup)} will walk you there.`
       : n === "after" ? `One more present… walk ${esc(G.pup)} off to the <b>right</b> →`
       : n ? `Next up: walk ${esc(G.pup)} to <b>${esc(place(n).title)}</b>`
-      : "That's everything! Lock it in below.";
+      : "That's everything! Open the summary below.";
   }
   const refresh = () => { renderList(); renderBar(); renderPill(); renderGuide(); town.update(); };
 
@@ -334,30 +345,88 @@
     </div>`;
   };
   const mapsUrl = (o) => o.url || `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(o.name + " Boston")}`;
-  const optionList = (field, items) => `<div class="opts">${items.map((o) => `
-      <div class="opt ${state[field] === o.id ? "is-on" : ""}">
-        <button type="button" class="opt-main" data-pick="${field}" data-id="${o.id}" aria-pressed="${state[field] === o.id}">
-          <span class="opt-meta">${esc(o.cuisine)} · ${esc(o.area)}</span>
-          <span class="opt-name">${esc(o.name)}</span>
-          <span class="opt-blurb">${esc(o.blurb)}</span>
+  const ART = {
+    grill: svg('<rect x="3.5" y="12" width="17" height="3" rx="1.5"/><path d="M6 15l-2 5M18 15l2 5M12 15v5M8 9.5c0-2 2-2 2-4.5M12 9.5c0-2 2-2 2-4.5M16 9.5c0-2 2-2 2-4.5"/>'),
+    moon: svg('<path d="M15.5 3.5a8.5 8.5 0 1 0 5 14 7.5 7.5 0 0 1-5-14z"/><path d="M5 5h2.4M6.2 3.8v2.4M17.5 9.5h2.4M18.7 8.3v2.4"/>'),
+  };
+  const KBBQ_LINES = ["KBBQ it is.", "Still KBBQ.", "jk, just choose anything 😂"];
+  const PIN = svg('<path d="M12 21s-6.5-6.2-6.5-11a6.5 6.5 0 0 1 13 0c0 4.8-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/>');
+  const optionList = (field, items) => `<div class="opts">${items.map((o) => {
+    const on = state[field] === o.id;
+    return `
+      <div class="opt ${on ? "is-on" : ""}">
+        <button type="button" class="opt-main" data-pick="${field}" data-id="${o.id}" aria-pressed="${on}">
+          ${o.img ? `<img class="opt-img" src="${esc(o.img)}" alt="Inside ${esc(o.name)}" loading="lazy">`
+                  : `<span class="opt-art">${ART[o.art] || ""}</span>`}
+          <span class="opt-body">
+            <span class="opt-meta">${esc(o.cuisine)}</span>
+            <span class="opt-name">${esc(o.name)}</span>
+            <span class="opt-loc">${PIN}${esc(o.area)}</span>
+            <span class="opt-blurb">${esc(o.blurb)}</span>
+            ${o.try ? `<span class="opt-try"><b>Try</b>${esc(o.try)}</span>` : ""}
+          </span>
           <span class="opt-radio">${ICON.check}</span>
         </button>
-        <a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>
-      </div>`).join("")}</div>`;
+        ${o.custom
+          ? (on ? `<label class="opt-custom"><span class="sr-only">Which spot?</span><input type="text" data-custom="${field}" value="${esc(state.custom?.[field] || "")}" placeholder="${esc(o.placeholder || "Where?")}" maxlength="60" enterkeyhint="done"><span class="opt-custom-hint" aria-live="polite">${KBBQ_LINES[state.kbbq - 1] || ""}</span></label>` : "")
+          : `<a class="opt-link" href="${esc(mapsUrl(o))}" target="_blank" rel="noopener">Look it up ↗</a>`}
+      </div>`;
+  }).join("")}</div>`;
+
+  // Weather for each night, with a °F/°C switch.
+  const WX = (c) => c === 0 ? ["sun", "Sunny"] : c === 1 ? ["sun", "Mostly sunny"] : c === 2 ? ["partly", "Partly cloudy"]
+    : c === 3 ? ["cloud", "Cloudy"] : c <= 48 ? ["cloud", "Foggy"] : c <= 57 ? ["rain", "Drizzle"] : c <= 67 ? ["rain", "Rainy"]
+    : c <= 77 ? ["snow", "Snowy"] : c <= 82 ? ["rain", "Showers"] : c <= 86 ? ["snow", "Snow showers"] : ["storm", "Stormy"];
+  const sunG = (cx, cy, r) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#f2c14e"/><g stroke="#f2c14e" stroke-width="2" stroke-linecap="round">${[0, 45, 90, 135, 180, 225, 270, 315].map((a) => {
+    const t = (a * Math.PI) / 180; return `<path d="M${(cx + Math.cos(t) * (r + 3)).toFixed(1)} ${(cy + Math.sin(t) * (r + 3)).toFixed(1)}L${(cx + Math.cos(t) * (r + 6)).toFixed(1)} ${(cy + Math.sin(t) * (r + 6)).toFixed(1)}"/>`; }).join("")}</g>`;
+  const cloudG = (fill = "#c9d3d6") => `<path d="M9 27h17a6 6 0 0 0 0-12 8 8 0 0 0-15-2A6 6 0 0 0 9 27z" fill="${fill}" stroke="#13271d" stroke-width="1.6"/>`;
+  const WX_ICON = {
+    sun: `<svg viewBox="0 0 36 36" aria-hidden="true">${sunG(18, 18, 7)}</svg>`,
+    partly: `<svg viewBox="0 0 36 36" aria-hidden="true">${sunG(13, 12, 5.5)}${cloudG("#e8edee")}</svg>`,
+    cloud: `<svg viewBox="0 0 36 36" aria-hidden="true">${cloudG()}</svg>`,
+    rain: `<svg viewBox="0 0 36 36" aria-hidden="true">${cloudG()}<path d="M13 30l-1.5 3M19 30l-1.5 3M25 30l-1.5 3" stroke="#4f7d8a" stroke-width="2" stroke-linecap="round"/></svg>`,
+    snow: `<svg viewBox="0 0 36 36" aria-hidden="true">${cloudG()}<g fill="#7fa6b3"><circle cx="13" cy="31" r="1.6"/><circle cx="19" cy="33" r="1.6"/><circle cx="25" cy="31" r="1.6"/></g></svg>`,
+    storm: `<svg viewBox="0 0 36 36" aria-hidden="true">${cloudG("#aeb9bd")}<path d="M19 27l-3 5h3l-2 4" fill="none" stroke="#f2c14e" stroke-width="2" stroke-linejoin="round"/></svg>`,
+  };
+  const temp = (f) => Math.round(state.units === "C" ? ((f - 32) * 5) / 9 : f);
+  let weatherLive = false;
+  async function fetchWeather() { // live forecast (Open-Meteo, free, no key); keeps the estimate if it fails
+    try {
+      const { lat, lon } = G.weatherAt, dates = G.nights.map((n) => n.date).sort();
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&temperature_unit=fahrenheit&timezone=America%2FNew_York&start_date=${dates[0]}&end_date=${dates[dates.length - 1]}`);
+      if (!r.ok) return;
+      const d = (await r.json()).daily;
+      d.time.forEach((t, i) => {
+        const n = G.nights.find((x) => x.date === t);
+        if (n && d.weather_code[i] != null) n.weather = { code: d.weather_code[i], hi: d.temperature_2m_max[i], lo: d.temperature_2m_min[i], pop: d.precipitation_probability_max[i] };
+      });
+      weatherLive = true;
+      if (current === "night") rerender();
+    } catch { /* offline: the estimate stays */ }
+  }
 
   const PANELS = {
     night: () => `
       <h2 id="sheet-title">Which night is <em>yours?</em></h2>
       <p class="sub">${esc(G.nightNote)}</p>
-      <div class="cals">${G.nights.map((n) => `
+      <div class="units" role="group" aria-label="Temperature units">
+        <button type="button" data-units="F" aria-pressed="${state.units !== "C"}">°F</button><button type="button" data-units="C" aria-pressed="${state.units === "C"}">°C</button>
+      </div>
+      <div class="cals">${G.nights.map((n) => {
+        const w = n.weather, [kind, desc] = w ? WX(w.code) : [];
+        return `
         <button type="button" class="cal" data-pick="night" data-id="${n.id}" aria-pressed="${state.night === n.id}">
           <span class="cal-mon">${esc(fmt(n.date, { month: "long", year: "numeric" }))}</span>
           <span class="cal-day">${toDate(n.date).getDate()}</span>
           <span class="cal-dow">${esc(fmt(n.date, { weekday: "long" }))}</span>
+          ${w ? `<span class="cal-wx">${WX_ICON[kind]}<span><b>${temp(w.hi)}°</b> / ${temp(w.lo)}°</span></span>
+          <span class="cal-wxl">${esc(desc)}${w.pop != null ? ` · ${Math.round(w.pop)}% precip` : ""}</span>` : ""}
           <span class="cal-away">${esc(awayText(n.date))}</span>
           <span class="stamp">Ours</span>
-        </button>`).join("")}
+        </button>`;
+      }).join("")}
       </div>
+      <p class="note-line">${weatherLive ? `Live forecast for ${esc(G.weatherAt.place)}.` : `Early forecast for ${esc(G.weatherAt.place)} (as of ${esc(G.weatherAsOf)}). It'll firm up as the date gets closer.`}</p>
       ${nextFoot("night")}`,
 
     golden: () => `
@@ -366,9 +435,15 @@
       ${optionList("golden", G.golden)}
       ${nextFoot("golden")}`,
 
+    nightcap: () => `
+      <h2 id="sheet-title">A night<em>cap</em></h2>
+      <p class="sub">After dinner, one more round. Pick a bar.</p>
+      ${optionList("nightcap", G.bars)}
+      ${nextFoot("nightcap")}`,
+
     table: () => `
       <h2 id="sheet-title">A table for <em>two</em></h2>
-      <p class="sub">${G.restaurants.length === 1 ? "A spot" : `${G.restaurants.length} spots`} I picked out for you. Choose the one that sounds like your night.</p>
+      <p class="sub">A couple of spots I picked out, or go rogue. Choose the one that sounds like your night.</p>
       ${optionList("table", G.restaurants)}
       <p class="note-line">${esc(G.restaurantNote)}</p>
       ${nextFoot("table")}`,
@@ -403,11 +478,9 @@
         ? `<figure class="polaroid"><img src="${esc(G.pupPhoto)}" alt="${esc(G.pup)}"><figcaption>${esc(G.pup)}</figcaption></figure>`
         : `<div class="pup-frame">${PUP_SVG}</div>`}</div>
       <h2 id="sheet-title">${esc(G.pup)}'s <em>night in</em></h2>
-      <p class="sub">You two go have fun. ${esc(G.pup)} and I have plans of our own.</p>
+      <p class="sub">${esc(G.pupIntro)}</p>
       <h3>The itinerary</h3>
       <ol class="plan">${G.pupPlan.map((p) => `<li><b>${esc(p.title)}</b><span>${esc(p.text)}</span></li>`).join("")}</ol>
-      <h3>Leave me a note with</h3>
-      <ul class="needs">${G.pupNeeds.map((n) => `<li>${esc(n)}</li>`).join("")}</ul>
       ${nextFoot("pup")}`,
 
     note: () => !state.letterOpen ? `
@@ -424,9 +497,9 @@
       ${nextFoot("note")}` : `
       <h2 id="sheet-title" class="sr-only">A note</h2>
       <article class="letter">
-        <p class="hello">${esc(G.letter.hello)},</p>
+        <p class="hello">${esc(G.letter.hello)}</p>
         ${G.letter.body.map((p) => `<p>${esc(p)}</p>`).join("")}
-        <p class="sign">${esc(G.letter.signoff)}<span>${esc(G.from)}</span></p>
+        <p class="sign">${G.letter.signoff ? esc(G.letter.signoff) : ""}<span>${esc(G.from)}</span></p>
       </article>
       ${nextFoot("note")}`,
 
@@ -435,15 +508,12 @@
       const row = (label, val, key, cta = "Choose") =>
         `<dt>${label}</dt><dd>${val ? esc(val) : `<button type="button" class="link-btn" data-open="${key}">${cta} →</button>`}</dd>`;
       const ready = n && t;
-      const channels = [
-        G.contact.phone && `<button type="button" class="btn btn-gold" data-act="sms">Text ${esc(G.from)} our picks</button>`,
-        G.contact.email && `<button type="button" class="btn ${G.contact.phone ? "btn-ghost" : "btn-gold"}" data-act="email">Email ${esc(G.from)} our picks</button>`,
-        `<button type="button" class="btn btn-ghost" data-act="copy">Copy</button>`,
-        n && `<button type="button" class="btn btn-ghost" data-act="ics">Add to calendar</button>`,
-      ].filter(Boolean).join("");
+      const channels = `
+        <button type="button" class="btn btn-gold" data-act="share">Share with ${esc(G.from)}</button>
+        <button type="button" class="btn btn-ghost" data-act="copy">Copy it instead</button>`;
       return `
-        <h2 id="sheet-title">Your <em>ticket</em></h2>
-        <p class="sub">${ready ? "Look it over, then send it my way. That's it, you're done." : "Almost there. Pick a night and a table to finish your ticket."}</p>
+        <h2 id="sheet-title">Your <em>summary</em></h2>
+        <p class="sub">${ready ? `Here's the plan. Share it with ${esc(G.from)} (or copy and text it) and you're done.` : "Almost there. Pick a night and a table to finish your plan."}</p>
         <div class="ticket ${state.sealed ? "is-sealed" : ""}" id="ticket">
           <div class="ticket-main">
             <p class="ticket-kicker">Date night · Admit two</p>
@@ -451,8 +521,9 @@
             <dl>
               ${row("Night", n && fmtLong(n.date), "night")}
               ${row("First", a?.name, "afternoon", "Unwrap")}
-              ${row("Then", g?.name, "golden")}
-              ${row("Dinner", t?.name, "table")}
+              ${row("Then", label("golden"), "golden")}
+              ${row("Dinner", label("table"), "table")}
+              ${row("After", label("nightcap"), "nightcap")}
               ${state.giftcard ? `<dt>Paid</dt><dd>Dinner's on ${esc(G.from)}</dd>` : ""}
               <dt>Pup</dt><dd>${esc(G.pup)} + ${esc(G.from)}</dd>
             </dl>
@@ -481,7 +552,7 @@
   function openPanel(key) {
     current = key;
     if (place(key) && !(key in pick)) { state.seen[key] = true; save(); }
-    $("#sheet-kicker").textContent = place(key)?.kicker || (key === "restart" ? "Start over" : "Lock it in");
+    $("#sheet-kicker").textContent = place(key)?.kicker || (key === "restart" ? "Start over" : "Summary");
     body.classList.add("is-fresh"); // entrance animations only on a fresh open, not on re-renders
     body.innerHTML = PANELS[key]();
     body.scrollTop = 0;
@@ -522,15 +593,41 @@
           (picked.closest(".opt") || picked).classList.add("just");
           const r = (picked.querySelector(".opt-radio, .stamp") || picked).getBoundingClientRect();
           fx.burst(r.left + r.width / 2, r.top + r.height / 2, 44);
-          // let the stamp/check land, then straight back to the park
           clearTimeout(openPanel.back);
-          openPanel.back = setTimeout(() => { if (sheet.open && current === field) sheet.close(); }, reduced ? 300 : 950);
+          const opt = LISTS[field]?.().find((o) => o.id === id);
+          if (opt?.custom) { // "your pick": stay here so they can type where
+            body.querySelector(`[data-custom="${field}"]`)?.focus();
+          } else { // let the stamp/check land, then straight back to the park
+            openPanel.back = setTimeout(() => { if (sheet.open && current === field) sheet.close(); }, reduced ? 300 : 950);
+          }
         }
       }
       return;
     }
+    const units = e.target.closest("[data-units]");
+    if (units) { state.units = units.dataset.units; save(); return rerender(); }
     const act = e.target.closest("[data-act]");
     if (act) return ACTIONS[act.dataset.act]();
+  });
+  // Typing a "your pick" spot: save as they type (no re-render, so the cursor stays put); Enter heads back.
+  // The joke: the first three keystrokes for dinner all turn into "KBBQ"; the third admits it's a bit.
+  document.addEventListener("input", (e) => {
+    const f = e.target.dataset?.custom;
+    if (!f) return;
+    if (f === "table" && (state.kbbq || 0) < KBBQ_LINES.length) {
+      state.kbbq = (state.kbbq || 0) + 1;
+      e.target.value = "KBBQ";
+      e.target.select(); // the next keystroke replaces it (and trips the next KBBQ)
+      const hint = e.target.parentElement.querySelector(".opt-custom-hint");
+      hint.textContent = KBBQ_LINES[state.kbbq - 1];
+      hint.classList.remove("pop"); void hint.offsetWidth; hint.classList.add("pop");
+      e.target.classList.remove("kbbq"); void e.target.offsetWidth; e.target.classList.add("kbbq");
+    }
+    state.custom = { ...state.custom, [f]: e.target.value };
+    state.sealed = false; save(); renderBar(); renderList();
+  });
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && e.target.dataset?.custom) { e.preventDefault(); sheet.close(); }
   });
   $("#bar-btn").addEventListener("click", () => {
     if (!(allPicked() && !state.giftcard)) return openPanel("seal");
@@ -559,9 +656,10 @@
       `Hi ${G.from}! Locking in our Christmas gift 🎁`,
       n && `Night: ${fmtLong(n.date)}`,
       a && `Afternoon: ${a.name}`,
-      g && `Golden hour: ${g.name}`,
-      t && `Dinner: ${t.name}`,
-      state.giftcard && `Gift card: opened. No takebacks.`,
+      g && `Golden hour: ${label("golden")}`,
+      t && `Dinner: ${label("table")}`,
+      pick.nightcap() && `Nightcap: ${label("nightcap")}`,
+      state.giftcard && `Dinner: on ${G.from} 💸`,
       `${G.pup} says hi 🐾`,
     ].filter(Boolean).join("\n");
   }
@@ -581,8 +679,6 @@
     clearTimeout(el._t);
     el._t = setTimeout(() => el.classList.remove("is-on"), 2200);
   }
-  const icsEsc = (s) => s.replace(/[\\;,]/g, (m) => "\\" + m).replace(/\n/g, "\\n");
-  const ymd = (d) => `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, "0")}${String(d.getDate()).padStart(2, "0")}`;
 
   const ACTIONS = {
     restart() {
@@ -621,13 +717,13 @@
         if (r) fx.burst(r.left + r.width / 2, r.top + 60, 60);
       }, reduced ? 0 : 1400);
     },
-    sms() {
-      seal();
-      location.href = `sms:${G.contact.phone}?&body=${encodeURIComponent(message())}`;
-    },
-    email() {
-      seal();
-      location.href = `mailto:${G.contact.email}?subject=${encodeURIComponent("Our date night picks 🎁")}&body=${encodeURIComponent(message())}`;
+    async share() {
+      const text = message();
+      if (navigator.share) {
+        try { await navigator.share({ title: "Our date night picks", text }); seal(); return; }
+        catch (e) { if (e.name === "AbortError") return; } // they closed the share sheet
+      }
+      ACTIONS.copy();
     },
     async copy() {
       try { await navigator.clipboard.writeText(message()); }
@@ -636,28 +732,7 @@
         body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove();
       }
       seal();
-      toast(`Copied. Send it to ${G.from}!`);
-    },
-    ics() {
-      const n = pick.night(), t = pick.table(), a = pick.afternoon(), g = pick.golden();
-      const start = toDate(n.date), end = new Date(start); end.setDate(end.getDate() + 1);
-      const stamp = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d+/, "");
-      const desc = [a && `Afternoon: ${a.name}`, g && `Golden hour: ${g.name}`, t && `Dinner: ${t.name}`, `${G.pup} is with ${G.from}.`].filter(Boolean).join("\n");
-      const ics = [
-        "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//raynerlee.com//christmas//EN", "CALSCALE:GREGORIAN",
-        "BEGIN:VEVENT",
-        `UID:date-night-${ymd(start)}@raynerlee.com`,
-        `DTSTAMP:${stamp}`,
-        `DTSTART;VALUE=DATE:${ymd(start)}`,
-        `DTEND;VALUE=DATE:${ymd(end)}`,
-        `SUMMARY:${icsEsc("Date night" + (t ? ` at ${t.name}` : ""))}`,
-        `DESCRIPTION:${icsEsc(desc)}`,
-        "END:VEVENT", "END:VCALENDAR",
-      ].join("\r\n");
-      const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-      const link = Object.assign(document.createElement("a"), { href: url, download: "date-night.ics" });
-      document.body.appendChild(link); link.click(); link.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      toast(`Copied! Paste it in a text to ${G.from}.`);
     },
   };
 
@@ -687,12 +762,16 @@
   function renderStage() {
     const t = pick.table(), n = pick.night(), C = G.giftCard;
     $("#gc-title").textContent = C.title;
-    $("#gc-for").innerHTML = t ? `Good for dinner at <b>${esc(t.name)}</b>` : "Good for one dinner for two";
+    $("#gc-for").textContent = "Good for dinner";
     $("#gc-num").textContent = `•••• ${n ? n.date.slice(5).replace("-", "") : "1225"}`;
     $("#gc-amt").textContent = C.amount || "";
-    $("#gc-names").textContent = `For ${fill(G.couple)} · from ${G.from}`;
+    $("#gc-names").textContent = `For ${fill(G.couple)}`;
     $(".gcard-back span").textContent = G.from.charAt(0);
-    C.stamps.forEach((txt, i) => ($(`.gstamp-${i + 1}`).textContent = txt));
+    $$(".gstamp").forEach((el, i) => {
+      const txt = C.stamps[i] || "";
+      el.textContent = txt; el.hidden = !txt;
+      el.classList.toggle("is-big", txt.length <= 5); // a short stamp like "$$$" reads better big
+    });
     const done = !!state.giftcard;
     stage.classList.toggle("is-done", done);
     stage.classList.remove("is-opening", "is-revealed");
@@ -738,7 +817,7 @@
     document.body.classList.remove("stage-on");
     stageNokiWalk(false);
     refresh();
-    town.returnFromRight(state.giftcard ? "No takebacks!" : "");
+    town.returnFromRight(state.giftcard ? "Dinner's covered!" : "");
     await irisTo([innerWidth, town.nokiPoint()[1]], 0, maxR(), reduced ? 0 : 800);
     iris.hidden = true;
     staging = false;
@@ -762,8 +841,7 @@
       $("#gcard").classList.add("is-in");
     }, 950 * T);
     setTimeout(() => $(".noki", stageNoki).classList.add("hop"), 1200 * T);
-    setTimeout(() => slam(1), 2400 * T);
-    setTimeout(() => slam(2), 3200 * T);
+    G.giftCard.stamps.forEach((_, i) => setTimeout(() => slam(i + 1), (2400 + i * 800) * T));
     setTimeout(() => {
       state.giftcard = true; save();
       stage.classList.add("is-done");
@@ -870,6 +948,7 @@
   $$("[data-bind]").forEach((el) => (el.textContent = fill(G[el.dataset.bind] ?? "")));
   document.title = `Something for ${G.couple}`;
   refresh();
+  fetchWeather();
   if (!state.unlocked) show("lock");
   else if (!state.opened) show("gift");
   else enterHub(false);
