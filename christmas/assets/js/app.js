@@ -539,7 +539,8 @@
           <span class="ticket-stamp">Locked in</span>
         </div>
         ${ready ? `<div class="send">${channels}</div>` : ""}
-        ${n ? `<p class="countdown">${esc(awayText(n.date).replace("away", "to go"))}</p>` : ""}`;
+        ${n ? `<p class="countdown">${esc(awayText(n.date).replace("away", "to go"))}</p>` : ""}
+        ${G.donePhoto ? `<figure class="done-photo"><img src="${esc(G.donePhoto.src)}" alt="${esc(G.donePhoto.alt || "")}" loading="lazy"></figure>` : ""}`;
     },
   };
 

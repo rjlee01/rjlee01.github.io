@@ -160,6 +160,9 @@ window.GIFT = {
     },
   ],
 
+  // Shown at the bottom of the "All done" page.
+  donePhoto: { src: "assets/img/noki-sign.jpg?v=8", alt: "Noki wearing a sign: please leave me at home with enen. i want to play with him" },
+
   // The puppy's night in
   pupPhoto: "",               // optional: e.g. "assets/img/pup.jpg" (shows a polaroid instead of the drawing)
   pupIntro: "You two have fun. {pup} and I have plans of our own.",
