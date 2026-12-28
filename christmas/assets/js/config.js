@@ -73,11 +73,11 @@ window.GIFT = {
   music: {
     volume: 0.35,
     tracks: [
-      { src: "assets/audio/dominick-the-donkey.mp3", title: "Dominick the Donkey" },
       { src: "assets/audio/mariah-sneeze.mp3", title: "Mariah Sneeze" },
       { src: "assets/audio/sleigh-ride.mp3", title: "Sleigh Ride" },
       { src: "assets/audio/redneck-jingle.mp3", title: "Redneck Jingle" },
       { src: "assets/audio/o-holy-night.mp3", title: "O Holy Night" },
+      { src: "assets/audio/dominick-the-donkey.mp3", title: "Dominick the Donkey" },
     ],
   },
 
