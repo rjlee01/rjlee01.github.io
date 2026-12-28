@@ -65,6 +65,7 @@ window.GIFT = {
   // The last present: it unlocks once every pick is made.
   giftCard: {
     title: "Dinner's on me",
+    goodFor: "Good for dinner or anything else",
     amount: "",               // TODO (optional): e.g. "$150". Leave empty to hide it.
     stamps: ["$$$"],
   },

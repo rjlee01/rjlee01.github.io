@@ -777,7 +777,7 @@
   function renderStage() {
     const t = pick.table(), n = pick.night(), C = G.giftCard;
     $("#gc-title").textContent = C.title;
-    $("#gc-for").textContent = "Good for dinner";
+    $("#gc-for").textContent = C.goodFor || "Good for dinner";
     $("#gc-num").textContent = `•••• ${n ? n.date.slice(5).replace("-", "") : "1225"}`;
     $("#gc-amt").textContent = C.amount || "";
     $("#gc-names").textContent = `For ${fill(G.couple)}`;
