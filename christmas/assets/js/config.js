@@ -4,7 +4,7 @@
    {pup}, {couple} and {from} get filled in automatically in any text.
    ───────────────────────────────────────────────────────────── */
 window.GIFT = {
-  couple: "You Two",          // TODO: e.g. "Alex & Sam" — shown on the gift tags
+  couple: "Raindy & Em",
   pup: "Noki",
   from: "Rayner",
 
@@ -34,7 +34,7 @@ window.GIFT = {
       cuisine: "Italian steakhouse",
       blurb: "Big steaks, warm bread and cheese, and a dining room that glows. Close to the museum, too.",
       try: "The chicken parm, famously big as your face",
-      img: "assets/img/places/prima.jpg",
+      img: "assets/img/places/prima.jpg?v=4",
       url: "https://www.primaboston.com/",
     },
     {
@@ -44,7 +44,7 @@ window.GIFT = {
       cuisine: "Eastern Mediterranean",
       blurb: "Ana Sortun's spice-packed small plates, made for sharing.",
       try: "Spinach falafel, then the famous baked Alaska",
-      img: "assets/img/places/oleana.jpg",
+      img: "assets/img/places/oleana.jpg?v=4",
       url: "https://www.oleanarestaurant.com/",
     },
     {
@@ -101,7 +101,7 @@ window.GIFT = {
       cuisine: "Urban Axes",
       blurb: "A coach gets you throwing in minutes, then it's bullseyes and bragging rights.",
       try: "Loser picks the first round at dinner",
-      img: "assets/img/places/axes.jpg",
+      img: "assets/img/places/axes.jpg?v=4",
       url: "https://urbanaxesboston.com/",
     },
     {
@@ -111,7 +111,7 @@ window.GIFT = {
       cuisine: "Ice skating",
       blurb: "Lace up under the lights on the Common, then walk to dinner with cold cheeks.",
       try: "Hot chocolate rinkside",
-      img: "assets/img/places/frogpond.jpg",
+      img: "assets/img/places/frogpond.jpg?v=4",
       url: "https://www.bostonfrogpond.com/",
     },
     {
@@ -134,7 +134,7 @@ window.GIFT = {
       cuisine: "Tiki bar",
       blurb: "Kitschy, cozy tiki paradise: “the land of rangoons and rum.”",
       try: "The Mai Tai (and crab rangoons)",
-      img: "assets/img/places/wusong.jpg",
+      img: "assets/img/places/wusong.jpg?v=4",
       url: "https://www.wusongroad.com/",
     },
     {
@@ -144,7 +144,7 @@ window.GIFT = {
       cuisine: "Cocktail bar",
       blurb: "A small, moody room with a Hong Kong-inspired menu that keeps changing.",
       try: "Whatever's newest on the list",
-      img: "assets/img/places/darling.jpg",
+      img: "assets/img/places/darling.jpg?v=4",
       url: "https://www.darlingcambridge.com/",
     },
     {
@@ -154,7 +154,7 @@ window.GIFT = {
       cuisine: "Beer on tap",
       blurb: "Remnant Brewing's warm wood taproom, pouring their own beer.",
       try: "A flight of whatever Remnant's brewing",
-      img: "assets/img/places/satellite.jpg",
+      img: "assets/img/places/satellite.jpg?v=4",
       url: "https://www.remnantsomerville.com/satellite",
     },
   ],
